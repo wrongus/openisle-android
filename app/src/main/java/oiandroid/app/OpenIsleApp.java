@@ -19,6 +19,9 @@ public final class OpenIsleApp extends Application {
         Thread.UncaughtExceptionHandler system = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
             org.openisle.app.Window.note(e);
+            // As on a PC, only what it was doing ends with it: a sound that can't be read is no reason to lose the game
+            String name = thread.getName();
+            if (!(e instanceof OutOfMemoryError) && (name.equals("sound files") || name.equals("temple rooms"))) return;
             if (system != null) system.uncaughtException(thread, e);
         });
     }

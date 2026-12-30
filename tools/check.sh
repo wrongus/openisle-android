@@ -19,6 +19,10 @@ adb logcat -d | grep -E 'dex2oat.*(Verification error|Rejecting|failed to verify
 echo "=== rejected classes: $(wc -l < rejected.txt)"; cat rejected.txt
 adb shell am start -W -n $P/oiandroid.app.SetupActivity > /dev/null; sleep 6; shot start
 adb shell pidof $P > /dev/null && echo "start screen runs" || STOPPED=1
+# Killed on purpose, as a crash in a driver would: the notes have to know of it
+adb shell am start -W -n $P/oiandroid.app.CheckActivity > /dev/null; sleep 12
+adb shell kill -11 $(adb shell pidof $P:game); sleep 8
+adb logcat -c; adb logcat -b crash -c
 adb shell am start -n $P/oiandroid.app.CheckActivity > /dev/null
 for i in $(seq 100); do
     sleep 3
@@ -28,5 +32,7 @@ for i in $(seq 100); do
 done
 echo "=== what it said"; cat check.log
 echo "=== errors"; adb shell cat /data/data/$P/files/openisle/errors.txt > errors.txt 2>/dev/null; grep -q '^No such\|cat:' errors.txt && : > errors.txt; head -80 errors.txt
+adb shell cat /data/data/$P/files/openisle/report.txt > report.txt
+echo "=== report"; head -60 report.txt | cut -c1-200; adb shell cat /data/data/$P/files/openisle/last.txt
 echo "=== crashes"; adb logcat -d -b crash | head -60
-[ -z "$STOPPED" ] && [ ! -s rejected.txt ] && [ ! -s errors.txt ] && grep -q FINISHED check.log && ! grep -q FAILED check.log
+[ -z "$STOPPED" ] && [ ! -s rejected.txt ] && [ ! -s errors.txt ] && grep -q FINISHED check.log && ! grep -q FAILED check.log && grep -q 'CRASH NATIVE' report.txt

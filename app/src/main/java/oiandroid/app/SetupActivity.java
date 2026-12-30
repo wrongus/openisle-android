@@ -201,7 +201,8 @@ public final class SetupActivity extends Activity {
     private void refresh() {
         boolean ready = AppDirs.ready(this);
         if (working) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        status.setText(working ? message + (percent >= 0 ? ", " + percent + "%" : "") + "\nThis takes a few minutes. Keep the app open."
+        String trouble = ready && !working ? Report.trouble(this, settings.getLong("shared", 0)) : null;
+        status.setText(trouble != null && message.isEmpty() ? "The game closed by itself last time: " + trouble + ". \u201cShare error notes\u201d below has the details." : working ? message + (percent >= 0 ? ", " + percent + "%" : "") + "\nThis takes a few minutes. Keep the app open."
                 : !message.isEmpty() ? message : ready ? "Ready to play." : "Copy your Black & White folder from your PC to this phone, as it is or as a zip. Then choose it below. It is copied into the app once.");
         bar.setVisibility(working ? View.VISIBLE : View.GONE);
         bar.setIndeterminate(percent < 0);
@@ -246,6 +247,8 @@ public final class SetupActivity extends Activity {
     }
 
     private void share() {
+        try { Report.make(this); } catch (java.io.IOException | RuntimeException e) { org.openisle.app.Window.note(e); }
+        settings.edit().putLong("shared", System.currentTimeMillis()).apply();
         ArrayList<Uri> all = new ArrayList<>();
         for (String n : LogProvider.FILES) if (new File(AppDirs.data(this), n).exists()) all.add(LogProvider.uri(n));
         if (all.isEmpty()) { Toast.makeText(this, "Nothing has gone wrong yet", Toast.LENGTH_SHORT).show(); return; }
@@ -254,6 +257,12 @@ public final class SetupActivity extends Activity {
         for (int i = 1; i < all.size(); i++) clip.addItem(new ClipData.Item(all.get(i)));
         send.setClipData(clip);
         startActivity(Intent.createChooser(send, "Share error notes"));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refresh();
     }
 
     @Override

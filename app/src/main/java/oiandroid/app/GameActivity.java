@@ -69,7 +69,8 @@ public class GameActivity extends Activity implements GLSurfaceView.Renderer {
     // For both
     private volatile boolean running, failed, padUsed, writing;
     private volatile int where;
-    private volatile String asked;
+    private volatile String asked, what = "starting";
+    private int pictures;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -137,8 +138,13 @@ public class GameActivity extends Activity implements GLSurfaceView.Renderer {
             controls.update(running ? where : 0, writing, padUsed);
             if (writing && asked == null) write();
             if (!writing) asked = null;
+            if (running && ++looked % 40 == 0) {   // about every five seconds
+                String doing = what;
+                new Thread(() -> Report.still(GameActivity.this, doing), "notes").start();
+            }
             ui.postDelayed(this, 120);
         }
+        private int looked;
     };
 
     // ---- the drawing thread
@@ -184,6 +190,7 @@ public class GameActivity extends Activity implements GLSurfaceView.Renderer {
             game.draw();
             where = game.where();
             writing = game.writing() != null;
+            if (++pictures % 60 == 0) what = game.doing() + ", picture " + pictures;
             wrong = 0;
         } catch (Throwable e) {                    // one bad picture is no reason to stop
             Window.note(e);

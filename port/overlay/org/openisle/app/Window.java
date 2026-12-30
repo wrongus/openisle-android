@@ -115,6 +115,9 @@ public final class Window implements Mouse {
         viewer.away();
     }
 
+    /** For the notes, in case it ends here. */
+    public String doing() { return viewer.doing() + ", " + renderer.card + ", " + width + " x " + height; }
+
     public String card() { return renderer.card; }
     void title(String s) { }
     void close() { host.close(); }

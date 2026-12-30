@@ -74,6 +74,6 @@ public final class CheckActivity extends GameActivity {
         if (f == 400) key(27);
         if (f == 420) say(where == Mouse.MENU ? "ok: menu" : "FAILED: no menu but " + where);
         if (f == 430) say("look: menu");
-        if (f == 700) { ended = true; say("FINISHED"); }
+        if (f == 700) { ended = true; try { Report.make(this); } catch (IOException e) { say("FAILED: " + e); } say("FINISHED"); }
     }
 }

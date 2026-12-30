@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Lets another app read the notes on what went wrong, and nothing else, when the player shares them. */
 public final class LogProvider extends ContentProvider {
-    static final List<String> FILES = Collections.unmodifiableList(Arrays.asList("errors.txt", "graphics.txt"));
+    static final List<String> FILES = Collections.unmodifiableList(Arrays.asList(Report.FILE, Report.LAST, "errors.txt", "graphics.txt"));
 
     static Uri uri(String name) { return Uri.parse("content://org.openisle.android.logs/" + name); }
 

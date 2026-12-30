@@ -88,6 +88,10 @@ EDITS = {
          '        if (choosing == 0) sketch.clear();\n'
          '        point();\n'
          '    }\n'
+         '    /** For the notes, if something goes wrong. */\n'
+         '    String doing() {\n'
+         '        return (map == null ? "no map" : map.name) + ", on " + where() + ", creature " + library.chosen() + ", quests " + going + ", " + (stage == null || stage.line() == null ? "nobody speaks" : "speaking: " + stage.line().text) + ", " + status;\n'
+         '    }\n'
          '    /** The app goes away and may not come back. */\n'
          '    void away() { if (library.setting("autosave", 1) > 0 && !(early && welcome != null)) store(99, words.get("DIALOG_AUTOSAVE")); }\n\n'
          '    private static int button(MouseEvent e)', 1),
