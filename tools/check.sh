@@ -1,6 +1,11 @@
 # Runs on an emulator: Android checks every class of the app, then CheckActivity plays on an island of our own
 P=org.openisle.android
-shot() { timeout 60 adb exec-out screencap -p > "$1.png"; }
+shot() { # Also prints the screen into the log, as a small picture
+    timeout 60 adb exec-out screencap -p > "$1.png"
+    python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages
+    python3 -c "from PIL import Image; i = Image.open('$1.png').convert('RGB'); i.thumbnail((1000, 1000)); i.save('$1.jpg', quality=70)"
+    echo "SHOT $1 $(base64 -w0 "$1.jpg")"
+}
 adb root; sleep 5; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure immersive_mode_confirmations confirmed
