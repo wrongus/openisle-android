@@ -1,0 +1,97 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ported = layout.buildDirectory.dir('ported').get().asFile
+def island = layout.buildDirectory.dir('island').get().asFile
+def jme = '3.10.0-stable'
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'org.openisle.android'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'org.openisle.android'
+        minSdk 28
+        targetSdk 35
+        versionCode run
+        versionName "0.1.$run"
+        manifestPlaceholders = [repository: System.getenv('GITHUB_REPOSITORY') ?: 'wrongus/openisle-android']
+    }
+
+    signingConfigs {
+        // Not a secret: it only keeps every build updatable over the last one
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'openisle'
+            keyAlias 'openisle'
+            keyPassword 'openisle'
+        }
+    }
+
+    buildTypes {
+        release {
+            // The engine finds some things by name, so nothing may be renamed or removed
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+            ndk { abiFilters 'arm64-v8a' }
+        }
+        // Tries itself out on an emulator, see CheckActivity
+        check {
+            initWith release
+            ndk {
+                abiFilters.clear()
+                abiFilters 'x86_64'
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            java.srcDir "$ported/java"
+            resources.srcDir "$ported/resources"
+        }
+        check { assets.srcDir island }
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/DEPENDENCIES', 'META-INF/INDEX.LIST', 'META-INF/versions/**', 'META-INF/maven/**', 'Common/**']
+            pickFirsts += ['**']
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation "org.jmonkeyengine:jme3-core:$jme"
+    implementation "org.jmonkeyengine:jme3-android:$jme"
+}
+
+tasks.register('portSource', Exec) {
+    inputs.dir "$rootDir/port"
+    inputs.dir "$rootDir/engine"
+    outputs.dir ported
+    workingDir rootDir
+    commandLine 'python3', 'port/port.py', 'engine', ported.path
+}
+
+// An island of our own, only in the build that tries itself out
+tasks.register('makeIsland', Exec) {
+    inputs.file "$rootDir/tools/island.py"
+    outputs.dir island
+    workingDir rootDir
+    commandLine 'python3', 'tools/island.py', "$island/island"
+}
+
+tasks.named('preBuild') { dependsOn 'portSource', 'makeIsland' }

@@ -1,0 +1,172 @@
+OpenIsle.exe carries these libraries inside it. Each stays under its own licence.
+
+jMonkeyEngine 3.9.0 (core, desktop, lwjgl3)   https://jmonkeyengine.org
+---------------------------------------------------------------------
+Copyright (c) 2009-2024 jMonkeyEngine
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+* Neither the name of 'jMonkeyEngine' nor the names of its contributors
+  may be used to endorse or promote products derived from this software
+  without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+LWJGL 3.3.6 (core, glfw, opengl, openal)   https://www.lwjgl.org
+---------------------------------------------------------------------
+Copyright (c) 2012-present Lightweight Java Game Library
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+* Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+* Neither the name Lightweight Java Game Library nor the names of its contributors
+  may be used to endorse or promote products derived from this software
+  without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+GLFW, inside LWJGL's own files   https://www.glfw.org
+---------------------------------------------------------------------
+Copyright (c) 2002-2006 Marcus Geelnard
+Copyright (c) 2006-2019 Camilla Lowy
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would
+   be appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not
+   be misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source
+   distribution.
+
+
+OpenAL Soft, inside LWJGL's own files   https://openal-soft.org
+---------------------------------------------------------------------
+Copyright (C) the OpenAL Soft authors. Used unchanged, as a separate
+library (OpenAL.dll, libopenal.so), under the GNU Library General Public
+License, version 2 or later: see LGPL-2.txt. Its source is at
+https://github.com/kcat/openal-soft. To use another version of it, start with
+java -Dorg.lwjgl.openal.libname=path -jar OpenIsle.exe
+
+----------------------------------------------------------------------
+openblack (fork by raffclar)      https://github.com/raffclar/openblack
+Copyright the openblack authors. License: GNU GPL, version 3 (see LICENSE).
+Ported to Java and changed, December 2026, from commit
+00d808255862124c4e707347a7e61b834b94b503:
+  src/main/java/org/openisle/world/Vortex.java
+    from Magic/VortexRules, Magic/VortexPullRules, Magic/VortexCrossingRules,
+    ECS/Systems/Implementations/VortexSystem and Particles/SurfaceOfRevolution
+  src/main/java/org/openisle/creature/Fight.java, the harm of a blow
+    from Creature/CreatureFight
+  src/main/resources/org/openisle/render/land.frag, the hole and the ring
+    from assets/shaders/vortex_ground.sh and fs_terrain.sc
+  src/main/java/org/openisle/format/EffectFile.java
+    from components/psys/ParticleFile
+  src/main/java/org/openisle/world/Effects.java
+    from Particles/ParticleEffect, ParticleClassRegistry, ParticleCreateRules,
+    ParticleUpdateRules, ParticleHandRules, ParticleHealRules, StormMaths and
+    ParticleStormRules
+  src/main/java/org/openisle/script/Stage.java, the names of spot visuals and
+    what some requests of the scripts mean
+    from Enums.h and CHLApi
+  src/main/java/org/openisle/world/Morality.java, and what it reads through
+    src/main/java/org/openisle/format/ObjectInfo.java (Morals)
+    from ECS/Systems/Implementations/AlignmentSystem, Magic/AreaEffect,
+    ECS/TreeAlignment, ECS/VillagerDeathRules, ECS/ChallengeRecords,
+    ECS/Systems/Implementations/ResourceStoreSystem and ReactionSystem,
+    Creature/CreatureDeedAlignment, Creature/CreatureAlignmentMotes,
+    Animals/BirdRules, Help/GuidanceRules and InfoConstants.h
+  src/main/java/org/openisle/format/ObjectInfo.java (Breed), where the numbers
+    of each creature are, and src/main/java/org/openisle/creature/Species.java,
+    which voice each uses
+    from InfoConstants.h, Creature/CreatureAudio and CHLApi/CreatureNatives
+  src/main/java/org/openisle/format/CreatureFiles.java, what follows the movements,
+    and how the evil, good, thin and fat ways of moving are mixed
+    from components/morph/MorphFile, Creature/CreatureAnimation and
+    Creature/CreatureBlendStore
+  src/main/java/org/openisle/world/Solids.java, how things roll and topple
+    from Physics/Body, Physics/BodyShapes, Physics/FaceSearch,
+    Physics/Materials and ECS/Systems/Implementations/DynamicsSystem
+  src/main/java/org/openisle/world/Prints.java, the prints creatures leave
+    from Creature/CreatureFootprints and ECS/Systems/Implementations/
+    FootprintSystem
+  src/main/java/org/openisle/app/Viewer.java, the Trials' clock
+    from ScriptHeaders/IsleCountdownClock
+  src/main/java/org/openisle/script/Trials.java, the Dojo's plinths
+    from ECS/DojoPlinthRules and ECS/Systems/Implementations/DojoPlinthSystem
+  src/main/java/org/openisle/script/Trials.java, what the Trials' requests mean,
+    and the figures on the score boards
+    from CHLApi, ScriptHeaders/ScriptPropertyRules, ECS/ScriptHighlightRules and
+    Creature/CreatureThrow
+  src/main/java/org/openisle/creature/Creature.java and Deeds.java, how a young
+    creature follows, copies, is praised, scolded and cared for by its master
+    from Creature/TykeFollow, Creature/TykeLearning and
+    ECS/Systems/Implementations/CreatureMindTyke
+  src/main/java/org/openisle/creature/Creature.java, how fast creatures go
+    from Creature/CreatureLocomotion
+  src/main/java/org/openisle/format/CreatureFiles.java, how the young are built
+    from Creature/CreatureProportions
+  src/main/java/org/openisle/script/Trials.java, the track of The Races
+    from 3D/TrackRibbon
+  src/main/java/org/openisle/format/ModelArchive.java, a model's extra marks
+    from components/l3d
+  src/main/java/org/openisle/creature/Face.java, eyes and hair
+    from Creature/CreatureEyes, Creature/CreatureHair, Creature/CreatureRig and
+    the object and hair shaders
+  src/main/java/org/openisle/creature/Creature.java, where the band goes
+    from Creature/CreatureMarkLooks
+  src/main/java/org/openisle/script/Stage.java and Quests.java, what the requests
+    of Creature Isle's greeting mean
+    from CHLApi/HelpNatives, CreatureNatives, PlayerNatives and EffectNatives,
+    and the timing of a temple's end from Temple/TempleDestruction

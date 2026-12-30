@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+__pycache__/
+# Never the game's own files
+*.lnd
+*.l3d
+*.g3d
+*.chl
+*.sad
+*.bik

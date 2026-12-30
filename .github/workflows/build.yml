@@ -1,0 +1,33 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: gradle --no-daemon --stacktrace assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk "OpenIsle-0.1.$GITHUB_RUN_NUMBER.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenIsle-APK
+          path: OpenIsle-*.apk
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" "OpenIsle-0.1.$GITHUB_RUN_NUMBER.apk" --target "$GITHUB_SHA" \
+            --title "0.1.$GITHUB_RUN_NUMBER" --notes "For 64-bit ARM phones with Android 9 or later. You need your own copy of Black & White."
