@@ -146,6 +146,10 @@ final class Window implements SystemListener, RawInputListener {
             int w = Math.round(width / scale), h = Math.round(height / scale);
             if (viewer.getWidth() != w || viewer.getHeight() != h) viewer.setSize(w, h);
             viewer.tick();
+            if (viewer.aiming() != grabbed) {      // the pointer has no edge to run into while a view is being aimed
+                grabbed = !grabbed;
+                GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, grabbed ? GLFW.GLFW_CURSOR_DISABLED : viewer.handed() ? GLFW.GLFW_CURSOR_HIDDEN : GLFW.GLFW_CURSOR_NORMAL);
+            }
             brush.begin(width, height, scale);
             viewer.paintComponent(brush.create());
             brush.end();
@@ -198,6 +202,7 @@ final class Window implements SystemListener, RawInputListener {
     @Override public void onMouseMotionEvent(MouseMotionEvent e) {
         place(e.getX(), e.getY());
         long now = System.currentTimeMillis();
+        if (grabbed) viewer.aim(e.getDX(), -e.getDY());
         if (e.getDX() != 0 || e.getDY() != 0) {
             MouseEvent m = new MouseEvent(viewer, held != 0 ? MouseEvent.MOUSE_DRAGGED : MouseEvent.MOUSE_MOVED, now, mods(), atX, atY, 0, false);
             for (MouseMotionListener l : viewer.getMouseMotionListeners()) if (held != 0) l.mouseDragged(m); else l.mouseMoved(m);
@@ -225,6 +230,7 @@ final class Window implements SystemListener, RawInputListener {
         for (MouseListener l : viewer.getMouseListeners()) if (e.isPressed()) l.mousePressed(m); else l.mouseReleased(m);
     }
     private int lastButton = -1;
+    private boolean grabbed;
 
     private boolean alt;
 

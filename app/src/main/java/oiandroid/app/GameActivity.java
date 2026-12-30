@@ -352,6 +352,8 @@ public class GameActivity extends Activity implements GLSurfaceView.Renderer {
 
     /** One of the engine's keys, pressed for a moment. */
     void key(int code) { if (running) game.later(() -> game.tap(code)); }
+    /** The left mouse button, for what is aimed with it. */
+    void fire(boolean down) { if (running) game.later(() -> { if (down) game.press(Mouse.LEFT, 1); else game.release(Mouse.LEFT); }); }
     void mode(Fingers.Mode m) { if (running) game.later(() -> fingers.mode(m)); }
 
     @Override

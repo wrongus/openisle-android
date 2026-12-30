@@ -204,13 +204,13 @@ public final class Soundscape implements Scene.Ear {
     private static final String[] PEOPLES = {"Celt_", "Aztc_", "Japn_", "Indn_", "Egpt_", "Grek_", "", "Tbtn_"};
     private static final String[] MOODS = {"Evil", "Neutral", "Good"};
     private static final String[] TUNES = {
-        "Script/PiperTune_M", "Script/Pipercave_M", "Script/Hermit", "Script/MissionariesBackground", "", "", "", "INTRO/intro",
+        "Script/PiperTune_M", "Script/Pipercave_M", "Script/Hermit", "Script/MissionariesBackground", "Dialogue/MissionariesVerse1", "Dialogue/MissionariesVerse2", "Dialogue/MissionariesVerse3", "INTRO/intro",
         "Script/SingingStonesA", "Script/FollowUsWelcome", "Script/Script01", "Script/Script02", "Script/Script03", "Script/Script04",
         "Script/Epic01", "Script/Epic02", "Script/Epic03", "Script/Epic04", "Script/CreatureChosen", "Script/Funeral", "Script/CreatureGuide",
         "Script/khazar", "Script/Nemesis", "Script/Twinkle", "Script/WhistleFuneral", "Script/WhistleTwinkle", "Script/Sleg",
         "Script/CreatureFight", "Script/CreatureBigFight", "Script/GuardianStone", "OUTRO/Outro", "Script/Failure", "Script/Gregorian",
         "Script/Christmas", "Script/Gregorian3D", "Script/Circus", "Script/Circus3D", "Script/CreatureEndSequence", "Script/MissionariesAreBack",
-        "Script/CampFire", "", "Script/Chase", "Script/skeleton", "", "Script/MissionariesBackgroundBlowScript"}; // from 47
+        "Script/CampFire", "Script/CreatureGuide", "Script/Chase", "Script/skeleton", "", "Script/MissionariesBackgroundBlowScript"}; // from 47
 
     static String tune(int number) {
         if (number >= 1 && number <= 3) return "ALIGN/" + MOODS[number - 1];
@@ -221,8 +221,36 @@ public final class Soundscape implements Scene.Ear {
         return number >= 47 && number - 47 < TUNES.length ? TUNES[number - 47] : "";
     }
 
-    public void music(int number) { script = tune(number); once = number == 65 || number >= 61 && number <= 64 || number == 78; }
+    public void music(int number) { script = tune(number); SoundBank.Sample s = head(script); once = s != null && !s.loops; if (s == null) script = ""; }
     public void quiet() { script = ""; }
+
+    // Which music is heard, and how far each kind carries, is after openblack (Sound/GameMusic, GPL-3.0): a script's own comes
+    // first, then whatever somebody near carries with them, and the land's only when no scene is being played.
+
+    /** The first piece of a tune, which speaks for all of it: how loud, whether it goes round, and how far it carries. */
+    private SoundBank.Sample head(String name) {
+        SoundBank b = name.isEmpty() ? null : sounds.tunes(name);
+        return b == null || b.samples.isEmpty() ? null : b.samples.get(0);
+    }
+
+    private String carried = "";
+    private float reach;
+    /** Whether a scene is being played, and the land keeps its music to itself. */
+    public boolean scenes;
+
+    public void carried(int[] numbers, float[] distances) {
+        carried = "";
+        for (int i = 0; i < numbers.length; i++) {
+            String n = tune(numbers[i]);
+            SoundBank.Sample s = head(n);
+            if (s == null) continue;
+            float far = s.far > 0 ? s.far : 100;
+            if (distances[i] >= far) continue;
+            carried = n;
+            reach = distances[i] <= s.near ? 1 : (far - distances[i]) / (far - s.near);
+            return;
+        }
+    }
     /** Whether the world makes any sound of its own: some scenes hush it. */
     public boolean world = true;
 
@@ -240,8 +268,12 @@ public final class Soundscape implements Scene.Ear {
         sounds.listen(c.x, c.y, c.z, c.rx, c.rz);
         praise -= dt;
         if (!script.isEmpty() && once && sounds.finished()) script = "";
-        String want = inside && temple ? "CITADEL/citadel" : !script.isEmpty() ? script : scene == null ? "" : land(c, goodness);
-        sounds.music(want, inside && temple || script.isEmpty() || !once);
+        boolean home = inside && temple;
+        String want = home ? "CITADEL/citadel" : !script.isEmpty() ? script : !carried.isEmpty() ? carried : scene == null || scenes ? "" : land(c, goodness);
+        boolean asked = !home && !want.isEmpty() && (want.equals(script) || want.equals(carried));
+        SoundBank.Sample s = asked ? head(want) : null;
+        sounds.music(want, home || !want.equals(script) || !once);
+        sounds.loud(s == null ? 0.63f : s.loud * (want.equals(script) ? 1 : reach), asked); // the land's own is the quieter, 80 to 127
         sounds.step();
         surroundings(dt, c, inside || !world);
         if (scene == null || inside || !world) return;

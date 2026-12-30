@@ -19,7 +19,7 @@ public final class Mind {
 
     Mind(ObjectInfo info, Random r, float[] traits) {
         java.util.Arrays.fill(born, 1);           // the traits are the game's; how they tell is ours
-        Desire[][] of = {{Desire.KINDNESS}, {Desire.ANGER}, {Desire.REST, Desire.TIREDNESS}, {Desire.PLAY, Desire.ATTENTION}, {Desire.SHOW}};
+        Desire[][] of = {{Desire.KINDNESS}, {Desire.ANGER}, {Desire.REST, Desire.TIREDNESS}, {Desire.PLAY, Desire.ATTENTION, Desire.FRIENDS}, {Desire.SHOW}};
         for (int i = 0; i < of.length; i++) for (Desire d : of[i]) born[d.ordinal()] = 0.75f + 2.5f * Math.max(0, Math.min(0.4f, traits[i]));
         for (Desire d : ALL) {
             float[] v = info == null ? null : info.desire(d.dataName);
@@ -47,6 +47,8 @@ public final class Mind {
     }
 
     /** What stirs it from outside, as the creature last saw things: each 0 to 1. */
+    /** Whether there is a friend at hand; one it has lost sight of; and one it could teach something. */
+    boolean company, parted, pupil;
     float need, strangers, dark, hurt, ignored, nature; // villagers in want; other gods' people near; night; its wounds; how long since the player touched it; -1 evil to 1 good
 
     void live(float dt, boolean moving, boolean asleep) {
@@ -67,6 +69,9 @@ public final class Mind {
         grow(Desire.SHOW, low > 0.5f || hurt > 0.2f ? dt / 220 : dt / 900);
         grow(Desire.SCRATCH, dt / 520);
         grow(Desire.REST, moving ? -dt / 200 : dt / 300);
+        grow(Desire.FRIENDS, company ? dt / 260 : -dt / 200); // how fast these three grow is our guess
+        grow(Desire.TEACH, pupil && company ? dt / 420 : -dt / 200);
+        grow(Desire.MISS, parted ? dt / 200 : -dt / 40);
         add(Desire.OBEY, -dt / 25);
         add(Desire.MIMIC, -dt / 40);
     }

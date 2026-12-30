@@ -77,8 +77,8 @@ EDITS = {
     'app/Viewer.java': [
         ('    private static int button(MouseEvent e)',
          '    // ---- for a screen that is touched\n\n'
-         '    /** What is on: 1 the land, 2 the temple, 3 a menu, 4 something to watch; 0 nothing yet. */\n'
-         '    int where() { return film != null || opening != null ? 4 : panel() != null ? 3 : inside ? 2 : scene == null ? 0 : leading() || passes > 0 ? 4 : 1; }\n'
+         '    /** What is on: 1 the land, 2 the temple, 3 a menu, 4 something to watch, 5 something to aim; 0 nothing yet. */\n'
+         '    int where() { return film != null || opening != null ? 4 : panel() != null ? 3 : aiming() ? 5 : inside ? 2 : scene == null ? 0 : leading() || passes > 0 ? 4 : 1; }\n'
          '    /** What is being written, or null. */\n'
          '    String writing() { return film != null || panel() == null ? null : panel().writing(); }\n'
          '    /** A finger has touched down here. */\n'

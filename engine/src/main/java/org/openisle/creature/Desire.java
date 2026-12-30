@@ -17,6 +17,9 @@ public enum Desire {
     SHOW("DesireToManifestState", "wanting to be understood", 19, 0.45f, 0.11f),
     SCRATCH("DesireToScratch", "an itch", 22, 1, 0.25f),
     REST("DesireToRestWhenBored", "having nothing to do", 24, 0.5f, 0.13f),
+    FRIENDS("DesireToBeFriends", "wanting company", 17, 0.85f, 0.21f),
+    TEACH("EducateFriend", "wanting to teach", 33, 0.7f, 0.18f),
+    MISS("MissFriend", "missing a friend", 38, 0.9f, 0.23f),
     OBEY("DesireToObeyPlayer", "doing as it is told", 25, 1, 0.25f),
     MIMIC("MimicPlayerDesire", "copying you", 34, 1, 0.25f);
 

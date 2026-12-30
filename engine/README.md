@@ -368,14 +368,34 @@ miracles, then building; do each with your creature where he can see. When he kn
 - He copies what your creature does, or takes up the same wish.
 - What he learns of right and wrong comes from your creature. It scolds him for what it has itself been taught not to do, and praises him for what
   it has been taught to do; where someone gets hurt, its own nature counts too. So teach your creature well. Your hand works on him as well.
+- He learns a miracle by seeing it worked, by your creature or by you. How many times it takes is the game's own number for each miracle: Tyke
+  needs three in ten of it, so three castings of Food, or five of Fireball. The creature miracles count too, and are worked on each other in play.
+- Take a leash from the pen and click him with it. While he is on it he stays by your hand, or by what you tie him to, instead of following.
 - Your creature heals and feeds him by miracle, if it knows how, and sleeps when he is tired.
+
+**The two of them together.** When either wants company they dance, sit, sleep, drink, eat from a field, throw a toy to and fro, kiss, talk, joke, argue,
+mope, howl, show off, give each other toys, stare at strangers, and set off to help a village or to wreck one. Your creature also takes him aside to show
+him Food, Wood, Fireball, Lightning Bolt and Storm. Stroke or slap either one as they do it and they will want it more, or less. Dancing together
+teaches him to dance. **From the game:** which things there are for each wish, and how strong a wish is. **From openblack:** what happens in each, and for how long.
+**Ours:** how often each is chosen, and how fast they come to want company. Two are missing: the hilltop, and stones thrown in the sea.
 
 **Tyke in the main game.** Tick Tyke under Play Game and Ultimate's egg waits by your temple. Click it, and again to be sure, to hatch him; click it
 later to put him back. Once raised on the isle he may come to the main game without the tick. Where the tick stands in the menu is our guess.
-**Ours:** how much each scolding or word of praise teaches. **Not yet:** a leash for Tyke, his part in the other Trials, and teleport stones; left far behind,
+**Ours:** how much each scolding or word of praise teaches. **Not yet:** his part in the other Trials, and teleport stones; left far behind,
 he turns up nearby.
 
 **The young.** Small creatures have large heads, hands and feet, which even out as they grow, as openblack found in the original.
+
+**The Zebra's Trial.** Once three Trials are won, a scroll hangs near 2645, 2695. Flitter's friend has a mule's head, and needs three herbs from
+places nobody can climb to. Pick him up, drop him on the ballista, aim with the mouse, and hold the left button for power: let go to fire. Blue rings
+rise from the herbs. Escape backs out of a shot. **From the game:** the ballista and how it moves, the scope with its wheel, rope and compass, the words,
+the brew. How far he flies is openblack's figure for the original's bodies. **Ours:** how little he bounces.
+
+**Zedi's Trial.** Once four Trials are won, a scroll hangs near 2734, 1177. Zedi the rhino fights your creature. As in any fight, right-click him high,
+in the middle or low to strike, longer for a harder blow; your own creature to block; the ground to step aside. Block when he swings. Stand too far off
+and he uses his power: it shoves your creature, throws rocks, calls down bolts, or hides him while nothing hurts him. He heals himself three times. Lose, and click the scroll again.
+**From the game:** all he does and when, the words, the slowed last blow. **From openblack:** what the moves he is given mean, and the pace of fights,
+which are slower than before everywhere. **Ours:** how much a miracle hurts in the ring.
 
 **Not yet:** the other Trials.
 
@@ -409,7 +429,9 @@ The Sound menu and the Options Room set the volume. Everything comes from the ga
   How far a sound carries is in there too.
 - **Surroundings:** country, shore, sea, high wind and streams, mixed by where the camera is; the mix is ours.
 - **Music:** the land's tune by good or evil and by the nearest village's people; the temple's own; and what quests ask for.
-  Quests give music by number, in the order of the game's own list of tunes. Two of them have no file we can match.
+  Quests give music by number, in the order of the game's own list of tunes. Some of it belongs to people and things, such as the missionaries'
+  song on Creature Isle's ark: each file says how far it carries, and it fades with distance. The land's own music waits while a scene plays. Which
+  comes first is openblack's finding.
 
 MPEG audio is decoded by our own code in `audio/Layer2`. Without a sound card everything still runs, silently.
 `-Dopenisle.record=out.pcm` writes the sound to a file instead (16-bit stereo, 22,050 Hz), for making films.

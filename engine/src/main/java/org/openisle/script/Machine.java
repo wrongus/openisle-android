@@ -284,6 +284,16 @@ public final class Machine {
                     break;
                 }
                 case 34: t.push(t.get((int) t.pop())); break; // the value at a place already worked out
+                // The sums that only Creature Isle's scripts do, in degrees; what each is, and that the first three are given in degrees too, is openblack's finding (LHVM, GPL-3.0).
+                case 36: t.push((float) Math.toDegrees(Math.tan(Math.toRadians(t.pop())))); break;
+                case 37: t.push((float) Math.toDegrees(Math.sin(Math.toRadians(t.pop())))); break;
+                case 38: t.push((float) Math.toDegrees(Math.cos(Math.toRadians(t.pop())))); break;
+                case 39: t.push((float) Math.toDegrees(Math.atan(t.pop()))); break;
+                case 40: t.push((float) Math.toDegrees(Math.asin(t.pop()))); break;
+                case 41: t.push((float) Math.toDegrees(Math.acos(t.pop()))); break;
+                case 42: { float b = t.pop(), a = t.pop(); t.push((float) Math.toDegrees(Math.atan2(a, b))); break; }
+                case 43: t.push((float) Math.sqrt(t.pop())); break;
+                case 44: t.push(Math.abs(t.pop())); break;
                 default: throw new IllegalStateException("operation " + code[o] + " is not known");
             }
         }

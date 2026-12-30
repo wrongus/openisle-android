@@ -161,6 +161,29 @@ Ported to Java and changed, December 2026, from commit
     from 3D/TrackRibbon
   src/main/java/org/openisle/format/ModelArchive.java, a model's extra marks
     from components/l3d
+  src/main/java/org/openisle/audio/Soundscape.java and script/Stage.java, which
+    music is heard, and how far it carries
+    from Sound/GameMusic
+  src/main/java/org/openisle/script/Trials.java, the ballista, the view through
+    its scope and the rings of light
+    from Scenery/AnimatedStaticRules, Camera/CannonAim and 3D/GlowRings
+  src/main/java/org/openisle/app/Scope.java
+    from Gui/CannonOverlay
+  src/main/java/org/openisle/world/Flights.java, how far someone is shot
+    from ScriptHeaders/IsleLandingPos
+  src/main/java/org/openisle/script/Machine.java, the sums in Creature Isle's
+    scripts
+    from components/ScriptLibrary/src/LHVM
+  src/main/java/org/openisle/creature/Together.java, what two creatures do with
+    each other
+    from Creature/CreatureFriendAgendas
+  src/main/java/org/openisle/creature/Deeds.java and format/ObjectInfo.java, how
+    often a miracle has to be seen
+    from Creature/CreatureWatching, ScriptHeaders/IsleNativeRules and
+    InfoConstants
+  src/main/java/org/openisle/creature/Fight.java, the moves a script gives, and
+    the pace of a fight
+    from Creature/CreatureFight and CHLApi/CreatureNatives
   src/main/java/org/openisle/creature/Face.java, eyes and hair
     from Creature/CreatureEyes, Creature/CreatureHair, Creature/CreatureRig and
     the object and hair shaders

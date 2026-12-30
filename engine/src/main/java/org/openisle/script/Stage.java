@@ -67,6 +67,10 @@ public final class Stage implements Machine.Natives {
         void hush();
         /** Music and sounds by the numbers scripts use; music 0 is none. */
         void music(int number);
+        /** The music that people and things carry about with them, the first to be heard first, and how far off each is. */
+        /** Whether the left mouse button is down, or the right one. */
+        default boolean button(boolean left) { return false; }
+        default void carried(int[] numbers, float[] distances) { }
         void sound(int number, int bank, float[] at); // null = heard everywhere
         /** Speaks a line over whoever else is talking. Returns its length, or 0 if it has no recording. */
         float call(String key);
@@ -97,7 +101,11 @@ public final class Stage implements Machine.Natives {
         Puppet puppet;
         float x, y, z, until, sink;                // seconds left of going into the ground
         float[] values = new float[64];
-        boolean highlight, clicked, twice, gone, board;
+        boolean highlight, clicked, twice, seen, gone, board;
+        void click(double now) { clicked = true; seen = false; pressed = now; }
+        double pressed;                            // when it was clicked: scripts look only now and then
+        float[] glow;                              // the size, number and colour of the rings of light it sends up
+        int tune;                                  // the music it carries with it
         int score = -1;                            // what is on it, for a board
         int scroll = SCROLL;
         Flock flock;
@@ -301,7 +309,7 @@ public final class Stage implements Machine.Natives {
         machine.set("HighlightGateKey2Active", 0);
         hurry = true;
         for (int i = 0; i < 9000 && (machine.get("HighlightGateKey2Active") == 0 || control); i++) {
-            for (Thing t : things.values()) if (t.highlight && t.sign == null && !t.gone && Math.hypot(t.x - 1779.63, t.z - 2805.83) < 5) t.clicked = true;
+            for (Thing t : things.values()) if (t.highlight && t.sign == null && !t.gone && Math.hypot(t.x - 1779.63, t.z - 2805.83) < 5) t.click(clock);
             step(0.1f);
         }
         hurry = false;
@@ -438,17 +446,24 @@ public final class Stage implements Machine.Natives {
         }
         reach(dt);
         raise(dt);
-        if (tune != null) {                        // heard only near whoever it belongs to
-            Camera c = host.camera();
-            boolean near = exists(tune) && Math.hypot(tune.body.x - c.x, tune.body.z - c.z) < 130;
-            if (near != tuned) host.music((tuned = near) ? tuneNumber : 0);
-        }
     }
 
     private float dawn, dawnTime, dawnFrom, dawnTo;
-    private Thing tune;
-    private int tuneNumber;
-    private boolean tuned;
+    private final java.util.LinkedList<Thing> players = new java.util.LinkedList<>(); // whoever music comes from, the latest first, as openblack has it (Sound/GameMusic, GPL-3.0)
+
+    private void carry() {
+        players.removeIf(t -> t.gone);
+        Camera c = host.camera();
+        int[] n = new int[players.size()];
+        float[] far = new float[n.length];
+        int k = 0;
+        for (Thing t : players) {
+            float[] p = where(t);
+            n[k] = t.tune;
+            far[k++] = (float) Math.sqrt((p[0] - c.x) * (p[0] - c.x) + (p[1] - c.y) * (p[1] - c.y) + (p[2] - c.z) * (p[2] - c.z));
+        }
+        host.carried(n, far);
+    }
 
     /** Heights near the family's beach, and at sea, in scripts are from a lower shore than the one that was shipped. */
     private float[] shore(float[] p) {
@@ -881,7 +896,7 @@ public final class Stage implements Machine.Natives {
 
     /** Those that a script has raised off the ground stay up, whatever else they do. */
     private void aloft() {
-        for (Thing t : things.values()) if (t.puppet != null && t.body != null && t.values[26] != 0 && t.flung == null && !t.gone) { t.body.y = scene.terrain.heightAt(t.body.x, t.body.z) + t.values[26]; t.body.place(); }
+        for (Thing t : things.values()) if (t.puppet != null && t.body != null && t.values[26] != 0 && t.flung == null && !t.gone) if (scene.flights.has(t.body)) t.values[26] = 0; else { t.body.y = scene.terrain.heightAt(t.body.x, t.body.z) + t.values[26]; t.body.place(); }
     }
 
     /** Whether the player has gone through the vortex. */
@@ -1022,7 +1037,7 @@ public final class Stage implements Machine.Natives {
         }
         Thing t = hit(o, d);
         if (t == null) { touch(o, d); return false; }
-        t.clicked = true;
+        t.click(clock);
         if (t.sign != null && lines.isEmpty()) {
             Line l = new Line();
             l.speaker = "";
@@ -1057,7 +1072,7 @@ public final class Stage implements Machine.Natives {
         Instance head = onIsle ? quests.trials.plinth(o, d) : null;
         if (head != null) {                        // the hand is on a plinth of the Dojo's
             Thing dojo = things.get((int) machine.get("Dojo"));
-            if (dojo != null) dojo.clicked = true;
+            if (dojo != null) dojo.click(clock);
             grasp = new float[] {head.x, scene.terrain.heightAt(head.x, head.z), head.z};
             return;
         }
@@ -1073,7 +1088,7 @@ public final class Stage implements Machine.Natives {
             best = t;
         }
         if (best == null) return;
-        best.clicked = true;
+        best.click(clock);
         quests.click(best);
     }
 
@@ -1097,14 +1112,21 @@ public final class Stage implements Machine.Natives {
 
     @Override public double now() { return clock; }
 
+    private float speed = 1;
+    /** How fast time goes: scripts slow it down for a last blow. */
+    public float speed() { return speed; }
+
     public void step(float dt) {
         drift(dt);
         if (held) return;                          // while a film is on, the world waits
+        float real = dt;                           // which is how fast people talk
+        if (speed != 1 && !led && !control) speed = 1;
+        dt *= speed;
         clock += dt;
         for (turn += dt; turn >= TURN; turn -= TURN) {
             if (pause > 0) { pause -= TURN; continue; }
             machine.turn();
-            for (Thing t : things.values()) if (t.clicked && !t.twice && "CustomTykeManager".equals(t.owner)) t.twice = true; else t.clicked = t.twice = false; // the egg's script looks twice
+            for (Thing t : things.values()) if (!t.clicked) t.seen = false; else if (!t.seen && clock - t.pressed < 1) continue; else if (!t.twice && "CustomTykeManager".equals(t.owner)) t.twice = true; else t.clicked = t.twice = t.seen = false; // the egg's script looks twice
             pressed = grasp = null;
             if (telling.equals("FollowUs") && son == 0) son = (int) machine.own("FollowUs", "Son");
         }
@@ -1118,8 +1140,9 @@ public final class Stage implements Machine.Natives {
                 if (l.heard) l.left = voice + 0.25f;
             }
         }
-        if (l != null && (l.left -= dt) <= 0) lines.poll();
+        if (l != null && (l.left -= real) <= 0) lines.poll();
         if (!telling.isEmpty()) tell(dt);
+        carry();
         stones(dt);
         quests.step(dt);
         onward();
@@ -1165,6 +1188,7 @@ public final class Stage implements Machine.Natives {
             k *= 1 - (float) Math.exp(-3 * dt);
             look[i * 3] += dx * k; look[i * 3 + 1] += dy * k; look[i * 3 + 2] += dz * k;
         }
+        trials().view(dt);
         shaking = Math.max(0, shaking - dt);
         if (led && !control && length[0] <= 0 && length[1] <= 0) led = false; // the player has it back
         if (fadeRate > 0) {
@@ -1363,8 +1387,8 @@ public final class Stage implements Machine.Natives {
         if (t == NOTHING || t.gone) return 0;
         switch (p) {
             case 1: return t.body == null ? 1 : t.body.health;
-            case 26: if (!t.highlight && t.look == null && t.puppet == null && onIsle) { float[] at = where(t); return at[1] - scene.terrain.heightAt(at[0], at[2]); } return t.values[26]; // how high off the ground
-            case 2: return t.body == null ? 0 : (float) Math.toDegrees(t.body.yaw);
+            case 26: if (!t.highlight && t.look == null && (t.puppet == null || scene.flights.has(t.body)) && onIsle) { float[] at = where(t); return at[1] - scene.terrain.heightAt(at[0], at[2]); } return t.values[26]; // how high off the ground
+            case 2: return trials().aims(t.body) ? t.values[2] : t.body == null ? 0 : (float) Math.toDegrees(t.body.yaw);
             case 6: return t.body != null && !t.body.held && scene.terrain.heightAt(t.body.x, t.body.z) < Terrain.SEA - 0.2f ? 1 : 0; // in the water
             case 8: return t.creature != null ? quests.tall(t) : t.body == null ? 0 : t.body.scale;
             case 5: return t.body != null && (scene.flights.has(t.body) || scene.solids.moving(t.body)) ? 1 : 0;
@@ -1376,13 +1400,17 @@ public final class Stage implements Machine.Natives {
             case 24: return t.body != null && t.body == scene.temple && built >= 0 ? built : t.body != null && t.body != scene.temple && t.values[24] > 0 ? t.values[24] : 1;
             case 19: return t.creature != null ? t.creature.goodness() : t.body != null && t.body == scene.temple ? scene.morals.god : 0;
             case 20: if (onIsle && t.creature != null) return quests.tall(t);
-            case 21: return t.creature != null ? t.creature.height() : t.body == null ? 0 : t.body.model.height * t.body.scale;
+            case 29: if (t.glow != null) return t.glow[1]; return t.values[p];
+            case 28: return t.creature != null ? t.creature.height() * 0.35f : t.body == null ? t.values[p] : t.body.model.radius * t.body.scale; // how far round it is; a creature's is our guess
+            case 21: if (t.glow != null) return t.glow[0]; return t.creature != null ? t.creature.height() : t.body == null ? 0 : t.body.model.height * t.body.scale;
             default: return p >= 0 && p < t.values.length ? t.values[p] : 0;
         }
     }
 
     private void property(int p, Thing t, float v) {
         if (p >= 0 && p < t.values.length) t.values[p] = v;
+        if (t.glow != null && (p == 21 || p == 29)) { t.glow[p == 21 ? 0 : 1] = v; return; }
+        if ((p == 2 || p == 3) && trials().aims(t.body)) return; // it is looked up when it is drawn
         if (p == 1 && t.body != null) {
             t.body.health = v;
             if (v <= 0 && t.puppet != null && scene.life != null && !scene.life.dying(t.body)) scene.life.perish(t.body);
@@ -1409,6 +1437,24 @@ public final class Stage implements Machine.Natives {
 
     // ---- the camera
 
+    private Trials trials() { return quests.trials; }
+    float[] view() { return look; }
+    boolean led() { return led; }
+    /** The view is somebody else's to move, until a script next says where it should be. */
+    void steer() { take(); after[0] = after[1] = null; length[0] = length[1] = 0; chase = 0; }
+
+    // ---- a scope to aim through, for whoever shows the game
+
+    /** Whether the view is being aimed by hand just now, with neither the hand nor the menu to be had. */
+    public boolean aiming() { return led && trials().aiming(); }
+    /** Whether Escape is for a script to hear. */
+    public boolean leaves() { return trials().leaves(); }
+    public void quits() { trials().quits(); }
+    /** The mouse has gone this far. */
+    public void aim(float dx, float dy) { trials().aim(dx, dy); }
+    /** How open the scope is, the power, and which way it looks; or null. */
+    public float[] scope() { return trials().scope(); }
+
     private float chase, chaseTurn;                // how far behind someone to stay, and at what angle
 
     private Task holder;                           // whose view it is
@@ -1429,6 +1475,7 @@ public final class Stage implements Machine.Natives {
         if (chase > 0) { chase = 0; after[0] = null; }
         if (length[part] > 0 && seconds > 0 && to[part * 3] == p[0] && to[part * 3 + 1] == p[1] && to[part * 3 + 2] == p[2]) return; // already on its way
         after[part] = null;
+        trials().unfollow();
         for (int i = 0; i < 3; i++) { from[part * 3 + i] = look[part * 3 + i]; to[part * 3 + i] = p[i]; }
         moved[part] = 0;
         length[part] = seconds;
@@ -1495,7 +1542,7 @@ public final class Stage implements Machine.Natives {
             case 425: { Title w = new Title(); w.in = t.pop(); w.size = t.pop(); w.high = t.pop(); w.wide = t.pop(); w.y = t.pop(); w.x = t.pop(); w.number = t.whole(); w.text = text.said(w.number)[1]; w.colour = ink; titles.add(w); break; }
             case 427: fades = Math.max(0.05f, t.pop()); break;
             case 428: { int b = Math.round(t.pop()), g = Math.round(t.pop()), r = Math.round(t.pop()); ink = r << 16 | g << 8 | b; break; }
-            case 63: t.pop(); break;               // how fast time goes
+            case 63: speed = Math.max(0.05f, t.pop()); break; // how fast time goes
             case 185: { int type = t.whole(), kind = t.whole(); Thing o = thing(t); t.push(kind == 30 ? o.spell : kind == 12 ? o.creature != null && o.creature.species == Species.numbered(type) : (kind == 33 || kind == 8) && o.body != null && o.body.placement.command.equals("CREATE_MOBILE_STATIC") && o.body.placement.type == type); break; } // what is it? There are no ogres yet
             case 429: { float s = t.pop(), h = t.pop(), w = t.pop(), y = t.pop(), x = t.pop(); if (menu) window = new float[] {x, y, w, h}; else frame(new float[] {x, y, w, h}, s); break; }
             case 273: {
@@ -1621,8 +1668,8 @@ public final class Stage implements Machine.Natives {
                 break;
             }
             case 128: drop(t, 3); t.push(0); break; // hands someone wood or food
-            case 43: tune = thing(t); tuneNumber = t.whole(); tuned = false; break;
-            case 44: t.pop(); tune = null; if (tuned) host.music(0); tuned = false; break;
+            case 43: { Thing o = thing(t); o.tune = t.whole(); if (o != NOTHING && !players.contains(o)) players.addFirst(o); break; }
+            case 44: players.remove(thing(t)); break;
 
             // crowds
             case 33: { float[] p = t.place(); Thing o = new Thing(); o.flock = new Flock(); o.flock.x = o.x = p[0]; o.y = p[1]; o.flock.z = o.z = p[2]; t.push(add(o)); break; }
@@ -1679,6 +1726,7 @@ public final class Stage implements Machine.Natives {
                 Thing o = thing(t);
                 if (o.body != null && o.body.placement.key.startsWith("Piper Cave")) { quests.door(o, t.yes()); break; }
                 if (o.body != null && scene.life != null && scene.life.clip(o.body, "NORS_GATE") != null) { if (t.yes()) { gate = o.body; if (opening < 0) opening = 0; } break; }
+                if (trials().aims(o.body)) { trials().pull(!t.yes()); break; }
                 if (t.yes() && o.body != null && o.body.model.height * o.body.scale > 8) o.sink = 4;
                 break;
             }
@@ -1745,7 +1793,7 @@ public final class Stage implements Machine.Natives {
             case 144: { float[] p = t.place(); t.push(scene.terrain.heightAt(p[0], p[2]) - Terrain.SEA); break; }
             case 45: { int how = t.whole(); Thing o = thing(t); if (quests.trials.away(o, t.root().script.name)) break; if (how == 3 && o.body != null && o.body.placement.command.equals("CREATE_CITADEL")) quests.doom(o.body); else remove(o); break; }
             case 249: t.push(exists(thing(t))); break;
-            case 16: { Thing o = thing(t); o.touch = clock + 2; t.push(o.clicked); break; }
+            case 16: { Thing o = thing(t); o.touch = clock + 2; if (o.clicked) o.seen = true; t.push(o.clicked); break; }
             case 265: {                            // the scroll that starts a challenge
                 float[] p = t.place();
                 int kind = t.whole();
@@ -1791,7 +1839,7 @@ public final class Stage implements Machine.Natives {
                 Thing o = thing(t);
                 actor(o);
                 if (o.puppet != null && scene.life != null) o.puppet.act(scene.life.clip(o.body, clip), times);
-                else if (o.creature != null) o.creature.perform(clip, times);
+                else if (o.creature != null) o.creature.show(clip, times);
                 break;
             }
             case 457: { t.pop(); float r = t.pop(); t.pop(); float[] p = t.place(); t.pop(); Thing o = thing(t); actor(o); if (o.puppet != null) o.puppet.wander(p[0], p[2], Math.max(4, r)); break; }

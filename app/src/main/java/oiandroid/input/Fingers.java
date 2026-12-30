@@ -63,7 +63,7 @@ public final class Fingers {
         if (id != first) return;
         if (state == State.WAITING && Math.hypot(x - sx, y - sy) > slop) {
             int where = mouse.where();
-            if (where == Mouse.WATCH || where == 0 || where == Mouse.LAND && mode == Mode.DRAW) state = State.HOVERING;
+            if (where == Mouse.WATCH || where == Mouse.AIM || where == 0 || where == Mouse.LAND && mode == Mode.DRAW) state = State.HOVERING;
             else hold(where == Mouse.LAND && mode == Mode.ACT ? Mouse.RIGHT : Mouse.LEFT);
         }
         if (state == State.HOLDING || state == State.HOVERING) mouse.move(x, y);
@@ -107,6 +107,7 @@ public final class Fingers {
     }
 
     private void tap(long now) {
+        if (mouse.where() == Mouse.AIM) return;    // there is a button to fire with
         boolean twice = now - tapped < TWICE && Math.hypot(x - tapX, y - tapY) < slop * 5;
         tapped = twice ? -10000 : now;
         tapX = x;

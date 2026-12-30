@@ -26,12 +26,18 @@ public final class Deeds {
     /** Work it can pick up from villagers, numbered as in the game's texts. */
     public static final int BUILD = 1, FIELD = 2, STORE = 4, FISH = 5, DANCE = 6;
     // Miracles, by their number in the texts about learning them.
-    private static final String[] BASES = {"FIRE", "LIGHTNING_BOLT", "BEAM_EXPLOSION", "HEAL", "NATURE", "FOOD", "STORM", "SHIELD", "PHYSICAL_SHIELD", "WOOD", "WATER", "FLYING_FLOCK", "GROUND_FLOCK"};
-    private static final int[] NUMBERS = {2, 5, 8, 10, 13, 14, 18, 21, 22, 23, 24, 26, 27};
-    private static final String[] ACTIONS = {"CastFireball", "CastLightningBolt", "CastExplosion", "CastHealSpell", "CastMagicForest", "CastMagicFood", "CastLightningStorm", "CastShield", "CastPhysicalShield", "CastMagicWood", "CastMagicWater", "CastImpressiveSpell", "CastImpressiveSpell"};
+    private static final String CHARM = "CREATURE_SPELL_";
+    private static final String[] BASES = {"FIRE", "LIGHTNING_BOLT", "BEAM_EXPLOSION", "HEAL", "NATURE", "FOOD", "STORM", "SHIELD", "PHYSICAL_SHIELD", "WOOD", "WATER", "FLYING_FLOCK", "GROUND_FLOCK",
+            CHARM + "FREEZE", CHARM + "SMALL", CHARM + "BIG", CHARM + "WEAK", CHARM + "STRONG", CHARM + "INVISIBLE", CHARM + "COMPASSION", CHARM + "ANGRY", CHARM + "ITCHY", CHARM + "ANTI_SPELL", CHARM + "FAST"};
+    private static final int[] NUMBERS = {2, 5, 8, 10, 13, 14, 18, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 35, 36, 37, 43, 44, 45};
+    private static final String[] ACTIONS = {"CastFireball", "CastLightningBolt", "CastExplosion", "CastHealSpell", "CastMagicForest", "CastMagicFood", "CastLightningStorm", "CastShield", "CastPhysicalShield", "CastMagicWood", "CastMagicWater", "CastImpressiveSpell", "CastImpressiveSpell",
+            "CastMakeCreatureFreeze", "CastMakeCreatureSmall", "CastMakeCreatureBig", "CastMakeCreatureWeak", "CastMakeCreatureStrong", "CastMakeCreatureInvisible", "CastMakeCreatureNice", "CastMakeCreatureAngry", "CastMakeCreatureItchy", "CastAmusingSpellOnCreature", "CastAmusingSpellOnCreature"};
 
     private final Creature me;
     private final float awe;
+    private final ObjectInfo info;
+    private final Map<String, Float> lastSaw = new TreeMap<>(); // when it last saw each miracle
+    private float now;
     private final Map<String, Float> known = new TreeMap<>(); // W for work, M for miracles, then the number: 1 = learnt
     private final Deque<String> news = new ArrayDeque<>();
     private Runnable next;                         // once what it is doing is done
@@ -49,6 +55,7 @@ public final class Deeds {
 
     Deeds(Creature me, ObjectInfo info) {
         this.me = me;
+        this.info = info;
         awe = info == null ? 0.0015f : info.awe(me.species.known());
     }
 
@@ -119,14 +126,66 @@ public final class Deeds {
     void lesson(String action, Desire d, String kind, String group) {
         Creature m = me.master;
         if (m == null || me.scripted || me.sleeping() || Math.hypot(m.body.x - me.body.x, m.body.z - me.body.z) > 300) return;
-        int spell = Arrays.asList(ACTIONS).indexOf(action);
         int work = action.equals("EatFromContainer") ? FIELD : action.equals("HelpBuildHouse") ? BUILD : action.contains("Dance") ? DANCE : action.startsWith("GiveFish") ? FISH : 0;
-        if (spell >= 0) learn("M" + NUMBERS[spell], 0.34f / (me.breed == null ? 1 : me.breed.sightings));
         if (work > 0) learn("W" + work, 0.25f);
         if (action.endsWith("ToStoragePit")) learn("W" + STORE, 0.25f);
         if (action.isEmpty() || d == null) return;
         if (me.random.nextInt(100) > 50) me.copy(d, action, kind, group); // the same again, for itself
         else if (d != Desire.OBEY && d != Desire.ATTENTION && d != Desire.SHOW) me.mind.add(d, 1); // or it only catches the mood
+    }
+
+    /** It has seen a miracle worked. How many times each kind has to be seen comes from the game's tables; that the learning leash makes each count three times,
+     * that nothing counts twice within five seconds, and that a young one needs only three in ten, whatever its kind, are openblack's
+     * (Creature/CreatureWatching and ScriptHeaders/IsleNativeRules, GPL-3.0). */
+    void sees(String base) {
+        int m = Arrays.asList(BASES).indexOf(base);
+        if (m < 0) return;
+        boolean again = now - lastSaw.getOrDefault(base, -99f) < 5;
+        lastSaw.put(base, now);
+        if (again) return;
+        float times = info == null ? 15 : info.sightings(base);
+        times = Math.max(1, (float) Math.floor(me.master != null ? times * 0.3f : times * (me.breed == null ? 1 : me.breed.sightings)));
+        learn("M" + NUMBERS[m], (on(Leash.Kind.LEARNING) ? 3 : 1) / times + 1e-4f);
+    }
+
+    /** Works a miracle for another to see. */
+    boolean demonstrate(String base, float x, float z) { return casts(base) && cast(base, x, z); }
+    void sawWork(int work, float much) { learn("W" + work, much); }
+    Village town(boolean kind) { return kind ? mine() : strangers(320); }
+
+    /** Takes something real into its hand, if it is still there to take. */
+    void take(Instance i) { if (!i.held && !i.hidden && Math.hypot(i.x - me.body.x, i.z - me.body.z) < me.height() + 4) hold(i); }
+    void letDrop() { release(); }
+    /** Throws what it holds so that it comes down there, or a little above. */
+    void toss(float x, float z, float up) {
+        Instance i = giveUp();
+        if (i == null) return;
+        float dx = x - i.x, dz = z - i.z, d = (float) Math.hypot(dx, dz), t = Math.max(0.8f, Math.min(2.4f, d / 15)), y = me.scene.terrain.heightAt(x, z) + up;
+        me.scene.flights.launch(i, dx / t, (y - i.y) / t + 7 * t, dz / t);
+        me.scene.ear.heard("throw", i, 9);
+    }
+
+    /** Works one of the creature miracles on another. */
+    private boolean charm(String base, Creature on) {
+        Spell s = me.scene.miracles == null ? null : me.scene.miracles.book().get(base);
+        if (s == null || on == null || !go(on.body.x, on.body.z, me.height() * 1.2f + on.height() * 0.5f)) return false;
+        me.begin(ACTIONS[Arrays.asList(BASES).indexOf(base)], "", "");
+        me.face(on.body.x - me.body.x, on.body.z - me.body.z);
+        me.play("static.start_cast", 0);
+        me.play("static.cast", 1.6f, 0.8f, () -> {
+            me.scene.miracles.charm(on, s, me);
+            shown(base);
+            me.mind.add(Desire.TIREDNESS, 0.06f);
+            done(s.evil ? Desire.ANGER : Desire.PLAY, 0.7f);
+        });
+        me.play("static.end_cast", 0);
+        me.play("misc.laugh", 2);
+        return true;
+    }
+
+    /** Any other creature near enough to have seen that has had a lesson. */
+    private void shown(String base) {
+        for (Creature c : me.scene.creatures) if (c != me && !c.guest && !c.scripted && !c.sleeping() && Together.gap(me, c) < (c.master == me ? 300 : 120)) c.deeds.sees(base);
     }
 
     /** Eats what is growing in a village's fields. */
@@ -149,7 +208,7 @@ public final class Deeds {
         boolean pupil = on(Leash.Kind.LEARNING);
         if (me.sleeping() || me.scripted || Math.hypot(x - me.body.x, z - me.body.z) > (pupil ? 200 : 70)) return;
         int m = Arrays.asList(BASES).indexOf(action);
-        if (m >= 0) learn("M" + NUMBERS[m], (pupil ? 0.34f : 0.12f) / (me.breed == null ? 1 : me.breed.sightings)); // some kinds are quicker than others
+        if (m >= 0) sees(action);
         boolean cruel = action.equals("FIRE") || action.equals("LIGHTNING_BOLT") || action.equals("BEAM_EXPLOSION") || action.equals("GROUND_FLOCK") || action.equals("Hurl");
         Desire d = cruel ? Desire.ANGER : action.equals("ThrowAround") ? Desire.PLAY : Desire.KINDNESS;
         me.mind.add(d, pupil ? 0.3f : 0.1f);
@@ -163,12 +222,19 @@ public final class Deeds {
     /** Looks about: who needs help, what the villagers are doing, how dark it is. */
     void live(float dt) {
         sinceTouch += dt;
+        now += dt;
         again -= dt;
         if (carried != null) carry();
         if (on(Leash.Kind.AGGRESSION)) { me.mind.add(Desire.ANGER, dt / 14); me.mind.add(Desire.KINDNESS, -dt / 5); }
         if (on(Leash.Kind.COMPASSION)) { me.mind.add(Desire.KINDNESS, dt / 14); me.mind.add(Desire.ANGER, -dt / 5); me.mind.add(Desire.FEAR, -dt / 10); }
         if ((look -= dt) > 0) return;
         look = 1;
+        Creature kin = Together.kin(me);
+        double gap = kin == null ? 0 : Together.gap(me, kin);
+        me.mind.company = kin != null && gap < 200;
+        me.mind.parted = kin != null && me.master == null && kin.follows && gap > 120;
+        me.mind.pupil = false;
+        if (kin != null && kin.master == me) for (String s : new String[] {"FOOD", "WOOD", "FIRE", "LIGHTNING_BOLT", "STORM"}) if (casts(s) && !kin.deeds.casts(s)) me.mind.pupil = true;
         Mind m = me.mind;
         m.hurt = Math.max(0, Math.min(1, 1 - me.body.health));
         m.ignored = sinceTouch;
@@ -317,7 +383,8 @@ public final class Deeds {
 
     boolean act(Desire d) {
         switch (d) {
-            case KINDNESS: { Village v = mine(); return v != null && help(v, false) || soothe(); }
+            case FRIENDS: case TEACH: case MISS: return Together.start(me, d);
+            case KINDNESS: { Creature k = Together.kin(me); if (k != null && k.body.health < 0.6f && Together.gap(me, k) < 200 && aid("HEAL", k.body.x, k.body.z)) return true; Village v = mine(); return v != null && help(v, false) || soothe(); }
             case ANGER: return rage();
             case IMPRESS: { Village v = strangers(400); return v != null && showOff(v, null); }
             case PLAY: return play();
@@ -479,6 +546,7 @@ public final class Deeds {
         me.play("static.start_cast", 0);
         me.play("static.cast", 1.6f, 0.8f, () -> {
             me.scene.miracles.send(s, me.body.x, me.body.y + me.height() * 0.8f, me.body.z, x, z, me);
+            shown(base);
             me.mind.add(Desire.TIREDNESS, 0.06f);
             me.mind.add(Desire.HUNGER, 0.05f);
             done(s.evil ? Desire.ANGER : Desire.KINDNESS, 0.8f);
@@ -509,7 +577,7 @@ public final class Deeds {
         return true;
     }
 
-    private static boolean small(Instance i) { return !i.fixed && (i.placement.command.equals("CREATE_MOBILEOBJECT") || i.placement.command.equals("CREATE_MOBILE_STATIC") && i.placement.type > 1) && i.model.radius * i.scale < 4; }
+    static boolean small(Instance i) { return !i.fixed && (i.placement.command.equals("CREATE_MOBILEOBJECT") || i.placement.command.equals("CREATE_MOBILE_STATIC") && i.placement.type > 1) && i.model.radius * i.scale < 4; }
 
     private boolean pickUp(Instance i) {
         if (!go(i.x, i.z, me.height() * 0.42f)) return false;
@@ -638,6 +706,8 @@ public final class Deeds {
 
     private boolean play() {
         float r = me.random.nextFloat();
+        Creature f = Together.friend(me, 120);
+        if (f != null && me.random.nextFloat() < 0.35f * likes("CastAmusingSpellOnCreature", "", "")) for (String s : new String[] {"SMALL", "BIG", "ITCHY", "FAST", "INVISIBLE"}) if (casts(CHARM + s) && me.random.nextBoolean() && charm(CHARM + s, f)) return true;
         if (knows(DANCE) && r < 0.45f) return dance("DanceOnYourOwnByTheSea", Desire.PLAY);
         if (r < 0.7f) for (Instance i : me.nearest(Deeds::small, 4)) if (hurl(i)) return true;
         if (r < 0.9f) for (Instance i : me.nearest(i -> i.placement.command.equals("CREATE_NEW_TREE"), 3)) if (kick(i)) return true;
@@ -729,6 +799,7 @@ public final class Deeds {
         if (a.isEmpty()) return false;
         Village v = mine();
         if (a.equals("ThrowAround") || a.equals("Hurl")) { for (Instance i : me.nearest(Deeds::small, 4)) if (hurl(i)) return true; return play(); }
+        if (casts(a) && a.startsWith(CHARM)) return charm(a, Together.friend(me, 200));
         if (casts(a)) {
             if (v != null && v.store != null && (a.equals("FOOD") || a.equals("WOOD"))) return cast(a, v.store.x, v.store.z);
             double t = me.random.nextDouble() * 6.28;

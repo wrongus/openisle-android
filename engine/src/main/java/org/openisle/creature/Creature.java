@@ -111,6 +111,14 @@ public final class Creature {
     /** The older creature a young one belongs to, and whether it goes about with it; or null. */
     public Creature master;
     public boolean follows = true;
+    /** What it is doing with another, or null; the last such thing it thought of; and the last it saw through. */
+    Together with;
+    String lastTogether = "", done = "";
+    /** The name of whatever it is doing with another, or null. */
+    public String together() { return with == null ? null : with.action; }
+    /** Sets about something with its young one or its elder, by the game's name for it. */
+    public boolean together(String action) { Creature f = Together.friend(this, 200); return f != null && Together.ready(this) && Together.start(this, f, action, Desire.FRIENDS); }
+    public String lastDone() { return done; }
     private boolean owing;                         // it has done something that those who look up to it may learn from
     /** What is left of its strength in a fight, 0 to 1. */
     public float vigour = 1;
@@ -159,6 +167,12 @@ public final class Creature {
     public void rouse() { if (dozing) { perform(files.number("static.end_sleep"), 1); dozing = false; } else if (show != null && shows < 0) show = null; }
     public void sit() { perform(files.number("static.start_sit"), 1); then(files.number("static.sit"), 1); }
     /** Plays one of its animations by name, if it has it. */
+    public String clipName(int n) { return files.called(n); }
+    /** A movement that a script asks for by its number. Some have it let go of what it holds: the zebra drops his friend, and is ashamed of it. */
+    public void show(int clip, int times) {
+        perform(clip, times);
+        if ((files.called(clip).startsWith("object_remove.put") || files.called(clip).equals("individual.embarrassed")) && deeds.holding() != null) { fetching = null; deeds.release(); }
+    }
     public void perform(String clip, int times) { perform(files.number(clip), times); }
     /** Takes hold of another creature. */
     public void lift(Creature c) { perform("pickup.front_right", 1); then(files.number("object_keep.examine"), -1); c.stop(); c.holder = this; }
@@ -213,7 +227,7 @@ public final class Creature {
     /** Puts down what it is holding. */
     public void putDown() { fetching = null; perform(files.number("object_remove.put_down"), 1); deeds.release(); }
 
-    public boolean ready() { return told == null && after == null && (show == null || shows > 0 && shown >= shows * show.seconds); }
+    public boolean ready() { return bout != null && bout.told ? bout.idle(this) : told == null && after == null && (show == null || shows > 0 && shown >= shows * show.seconds); }
 
     /** Puts it somewhere at once, or as near as there is open ground. */
     public void stand(float x, float z) {
@@ -434,8 +448,27 @@ public final class Creature {
         face0.open = Math.max(-1, Math.min(0.73f, 1 - 2 * mind.level(Desire.TIREDNESS)));
         face0.watching = handled();                // whoever is touching it
         Instance at = bout != null ? bout.against(this).body : target;
+        Creature elder = with != null ? with.a == this ? with.b : with.a : master; // a young one's eyes are on its master
+        if (at == null && !scripted && elder != null && !elder.body.hidden && Together.gap(this, elder) < (with != null ? 200 : 90)) { face0.at = new float[] {elder.body.x, elder.body.y + elder.tall * 0.85f, elder.body.z}; face0.advance(dt); return; }
         face0.at = at != null ? new float[] {at.x, at.y + at.model.height * at.scale * 0.7f, at.z} : scripted ? sight : null;
         face0.advance(dt);
+    }
+
+    /** While it is doing something with another. False if that has just come to an end, or it has something of its own to do for it. */
+    private boolean drawn(float dt) {
+        if (with.a == this) with.step(dt);
+        if (with == null) return false;
+        if (!route.isEmpty()) walk(dt); else if (beat != null || !beats.isEmpty()) act(dt); else with.rest(this, dt);
+        return true;
+    }
+    /** Leaves off whatever it is at, but not whom it is with. */
+    void still() { route.clear(); beats.clear(); beat = null; target = null; face = false; asleep = false; }
+    void fed(float food) { eat(food); }
+    /** Squats for this long. */
+    void squat(float seconds) {
+        play("static.start_poo", 0);
+        play("static.poo", seconds, 0.7f, () -> { mind.add(Desire.POO, -1); poos++; float back = tall * 0.15f; if (droppings != null) drop(body.x - (float) Math.sin(body.yaw) * back, body.z + (float) Math.cos(body.yaw) * back, tall / 7); });
+        play("static.end_poo", 0);
     }
 
     private void live(float dt) {
@@ -453,13 +486,14 @@ public final class Creature {
         if (bout != null) { }                      // which moves it about
         else if (scripted) obey(dt);
         else if (reacting(dt)) { deeds.touched(); }
+        else if (with != null && drawn(dt)) { }
         else if (deeds.pulled()) { if (!route.isEmpty()) walk(dt); else body.pose.play(gait.clip("move.stand"), 0); }
         else if (!route.isEmpty()) walk(dt);
         else if (beat != null || !beats.isEmpty()) act(dt);
         else if (!deeds.more()) { if (owing) { owing = false; for (Creature c : scene.creatures) if (c.master == this) c.deeds.lesson(lastAction, lastDesire, lastKind, lastGroup); } if (!mothering()) think(); }
         deeds.shine(dt);
         deeds.grip();
-        body.pose.advance(dt * (body.pose.clip() != null && body.pose.clip().name.startsWith("move.") ? quick : 1));
+        body.pose.advance(dt * (body.pose.clip() == null ? 1 : bout != null ? Fight.pace(body.pose.clip().name) : body.pose.clip().name.startsWith("move.") ? quick : 1));
         quick = 1;
         body.light += (scene.terrain.lightAt(body.x, body.z) - body.light) * Math.min(1, 2 * dt);
         body.place();
@@ -484,7 +518,7 @@ public final class Creature {
     private float tether() { return 50 + Math.min(150, tall * 4); }
     private double apart() { return master == null || !follows || master.body.hidden ? 0 : Math.hypot(master.body.x - body.x, master.body.z - body.z); }
     /** In no state to be following anyone. */
-    private boolean unwell() { return body.health < 0.4f || mind.level(Desire.HUNGER) > 0.8f || mind.level(Desire.TIREDNESS) > 0.8f; }
+    boolean unwell() { return body.health < 0.4f || mind.level(Desire.HUNGER) > 0.8f || mind.level(Desire.TIREDNESS) > 0.8f; }
 
     // What passes between the two is after openblack's Creature/TykeLearning and CreatureMindTyke (GPL-3.0).
 
@@ -532,7 +566,7 @@ public final class Creature {
     /** Its master sees what the young one has set about, and lets it know. All it learns of right and wrong comes from this, or from the player's hand. */
     private void watched() {
         Creature m = master;
-        if (m == null || scripted || deeds.leash != null || m.body.hidden || Math.hypot(m.body.x - body.x, m.body.z - body.z) > 90) return;
+        if (m == null || with != null || m.with != null || scripted || deeds.leash != null || m.body.hidden || Math.hypot(m.body.x - body.x, m.body.z - body.z) > 90) return;
         float v = m.verdict(lastAction, lastKind, lastGroup, lastDesire);
         int way = v < -0.2f ? -1 : v > 0.2f ? 1 : 0;
         if (way == 0 || m.seenTo[way < 0 ? 4 : 3] > 0 || !m.tell(this, way)) return;
@@ -544,7 +578,7 @@ public final class Creature {
 
     /** Leaves whatever it was about, to praise its young one or scold it. False if it can't just now. */
     private boolean tell(Creature y, int way) {
-        if (guest || scripted || asleep || bout != null || holder != null || handFor > 0 || deeds.engaged()) return false;
+        if (guest || scripted || with != null || asleep || bout != null || holder != null || handFor > 0 || deeds.engaged()) return false;
         cancel();
         action(way > 0 ? "NoticeHelpfulAction" : "ShowCreatureYouHateHim");
         face(y.body.x - body.x, y.body.z - body.z);
@@ -575,7 +609,7 @@ public final class Creature {
     }
 
     private void think() {
-        if (master != null && trail()) return;
+        if (master != null && deeds.leash == null && trail()) return;
         face = false;
         target = null;
         about = "";
@@ -937,7 +971,7 @@ public final class Creature {
         watched();
     }
 
-    private boolean village(float x, float z) {
+    boolean village(float x, float z) {
         for (Instance i : scene.instances) if (i.placement.kind == Kind.BUILDING && Math.hypot(i.x - x, i.z - z) < 45) return true;
         return false;
     }
@@ -1108,11 +1142,12 @@ public final class Creature {
             dx = p[0] - body.x;
             dz = p[1] - body.z;
         }
-        if (master != null && !action.equals("FollowCreature") && apart() > tether() + 20 && !unwell()) { cancel(); return; }
+        if (master != null && with == null && deeds.leash == null && !action.equals("FollowCreature") && apart() > tether() + 20 && !unwell()) { cancel(); return; }
         boolean hurry = action.equals("FollowCreature") || deeds.hurried() || desire != null && mind.level(desire) > 0.85f && desire != Desire.CURIOSITY;
         Clip c = gait.clip(hurry && gait.clip("move.run") != null ? "move.run" : "move.walk");
         body.pose.play(c, 0);
         float off = turn(dx, dz, 2.2f * dt), pace = Math.max(pace(c), action.equals("FollowCreature") && master != null ? master.briskly() : 0) * dt * Math.max(0.1f, 1 - off * 0.8f);
+        if (with != null && with.b == this && with.a.height() > tall * 1.4f) pace = Math.max(pace, with.a.briskly() * dt * 0.9f); // the small one keeps up
         body.x += Math.sin(body.yaw) * pace;
         body.z -= Math.cos(body.yaw) * pace;
         ground();
@@ -1132,6 +1167,7 @@ public final class Creature {
     }
 
     void cancel() {
+        if (with != null) { with.end(); return; }
         if (deeds != null) deeds.stop();
         owing = false;
         route.clear();

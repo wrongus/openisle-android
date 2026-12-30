@@ -130,6 +130,17 @@ public final class Leash {
 
     private Creature mine() { return scene.creatures.isEmpty() || scene.creatures.get(0).guest || scene.creatures.get(0).unchosen ? null : scene.creatures.get(0); }
 
+    /** Whoever of the player's is under the hand: the creature, or its young one. */
+    private Creature under(float[] o, float[] d) {
+        Creature best = null;
+        float near = 1e9f;
+        for (Creature c : scene.creatures) {
+            float t = c.guest || c.unchosen || c.scripted ? -1 : ball(o, d, c.body.x, c.body.y + c.height() * 0.5f, c.body.z, c.height() * 0.42f);
+            if (t > 0 && t < near) { near = t; best = c; }
+        }
+        return best;
+    }
+
     private void attach(Creature c) {
         creature = c;
         c.deeds.leash = this;
@@ -206,7 +217,7 @@ public final class Leash {
         }
         if (!taken) return false;
         float far = ground == null ? 900 : (float) Math.sqrt((ground[0] - o[0]) * (ground[0] - o[0]) + (ground[1] - o[1]) * (ground[1] - o[1]) + (ground[2] - o[2]) * (ground[2] - o[2]));
-        Creature c = mine();
+        Creature c = creature != null ? creature : under(o, d);
         boolean on = c != null && ball(o, d, c.body.x, c.body.y + c.height() * 0.5f, c.body.z, c.height() * 0.42f) > 0;
         if (creature == null) {
             if (on) attach(c);

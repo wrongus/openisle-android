@@ -206,6 +206,19 @@ public final class ObjectInfo {
         return new String(data, o, e - o, StandardCharsets.ISO_8859_1);
     }
 
+    private int healed = -1;
+    /** How many times a creature has to see a miracle before it knows it. The table is openblack's finding (CreatureMagicActionKnownAboutEntry, GPL-3.0). */
+    public synchronized float sightings(String base) {
+        int o = healed;
+        for (int i = 0; i < data.length - 0x100 && o < 0; i++) if (data[i] == 'H' && data[i + 0x60] == 'H' && text(i).equals("Heal") && text(i + 0x60).equals("HealPU1")) o = i;
+        healed = o;
+        if (o < 0) return 15;
+        String[] rows = {"FIRE", "", "", "LIGHTNING_BOLT", "", "", "BEAM_EXPLOSION", "", "", "HEAL", "", "TELEPORT", "NATURE", "FOOD", "", "STORM", "", "", "SHIELD", "PHYSICAL_SHIELD", "WOOD", "WATER", "", "FLYING_FLOCK", "GROUND_FLOCK",
+                "FREEZE", "SMALL", "BIG", "WEAK", "STRONG", "", "", "INVISIBLE", "COMPASSION", "ANGRY", "", "", "", "", "", "ITCHY", "ANTI_SPELL", "FAST"};
+        int n = java.util.Arrays.asList(rows).indexOf(base.replace("CREATURE_SPELL_", ""));
+        return n < 0 ? 15 : b.getInt(o + (n - 9) * 0x60 + 0x44);
+    }
+
     /** The first tree in the table of this name, and how many are called so. */
     public int tree(String name) { for (int i = 0; i < 24; i++) if (text(trees + i * 306).startsWith(name)) return i; return -1; }
 

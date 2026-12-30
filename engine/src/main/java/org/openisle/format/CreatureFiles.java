@@ -331,6 +331,7 @@ public final class CreatureFiles {
     private List<String> order;
 
     /** The place of one in that list, or -1. */
+    public String called(int number) { return number < 0 || number >= order.size() ? "" : order.get(number); }
     public int number(String name) { return order.indexOf(name); }
 
     /** By its place in the list, which is how scripts name it. Null if this species has none. */

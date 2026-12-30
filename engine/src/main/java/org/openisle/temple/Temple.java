@@ -734,7 +734,7 @@ public final class Temple {
         a.add(text.get("ROOM_CREATURE_SCROLL_NUMBEROFPOOS", c.poos));
         a.add(text.get("ROOM_CREATURE_SCROLL_NUMBEROFPEOPLEKILLED", c.people));
         a.add(text.get("ROOM_CREATURE_SCROLL_NUMBEROFANIMALSKILLED", c.animals));
-        write(pages, 3, text.get("ROOM_CREATURE_SCROLL_TITLE"), a);
+        write(pages, 3, text.get(c.master != null ? "ROOM_TYKE_SCROLL_TITLE" : "ROOM_CREATURE_SCROLL_TITLE"), a);
 
         List<String> m = new ArrayList<>();
         m.add(text.get(c.desire() == null ? "CREATURE_CURRENT_MOOD_04" : String.format("CREATURE_CURRENT_DESIRE_%02d", c.desire().number)));
@@ -742,9 +742,10 @@ public final class Temple {
         for (Desire d : Desire.values()) if (c.mind.level(d) > 0.005f) m.add(d.title.substring(0, 1).toUpperCase(Locale.ROOT) + d.title.substring(1) + ": " + percent(c.mind.level(d)) + "%");
         write(pages, 2, text.get("ROOM_LIKES_SCROLL_TITLE"), m);
         List<String> work = new ArrayList<>(), magic = new ArrayList<>();
-        c.deeds.learnt(false).forEach((k, v) -> work.add(v >= 1 ? text.get(k) : text.get(k.replace("_LEARN_", "_HASNT_LEARN_")) + " " + percent(v) + "%"));
+        String whose = c.master != null ? "TYKE_" : "CREATURE_";
+        c.deeds.learnt(false).forEach((q, v) -> { String k = q.replace("CREATURE_", whose); work.add(v >= 1 ? text.get(k) : text.get(k.replace("_LEARN_", "_HASNT_LEARN_")) + " " + percent(v) + "%"); });
         work.addAll(c.opinions.strongest(30));
-        c.deeds.learnt(true).forEach((k, v) -> magic.add(text.get(k) + (v >= 1 ? "" : " " + percent(v) + "%")));
+        c.deeds.learnt(true).forEach((k, v) -> magic.add(text.get(k.replace("CREATURE_", whose)).trim() + (v >= 1 ? "" : " " + percent(v) + "%")));
         write(pages, 0, text.get("ROOM_ACTIONS_LEARNT_SCROLL_TITLE"), work);
         write(pages, 1, text.get("ROOM_MAGIC_SCROLL_TITLE"), magic);
     }

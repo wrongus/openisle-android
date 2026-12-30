@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import org.openisle.creature.Creature;
 import org.openisle.creature.Species;
+import org.openisle.format.MapScript.Kind;
+import org.openisle.format.MapScript.Placement;
 import org.openisle.format.ModelArchive.Model;
 import org.openisle.format.ModelArchive.Part;
 import org.openisle.format.ModelArchive.Texture;
@@ -83,7 +85,25 @@ final class Trials {
             case 500: { float much = t.pop(); Creature c = stage.thing(t).creature; if (c != null) c.deeds.idea(much); return true; }
             case 509: t.push(true); return true;   // whether the spirits talk of what creatures learn
             case 510: t.pop(); t.pop(); t.pop(); return true; // whether it may learn something: whatever it sees, it may
-            case 411: t.pop(); t.push(false); return true; // whether a key is down: the one asked about is Escape, which is ours
+            case 411: t.pop(); t.push(stage.now() < quitting); asked = stage.now(); return true; // whether a key is down: the one asked about is Escape
+            case 470: power = 0; if (scope == null) { stage.steer(); float[] l = stage.view(); float dx = l[3] - l[0], dy = l[4] - l[1], dz = l[5] - l[2]; scope = new float[] {(float) Math.atan2(dx, dz), (float) Math.atan2(dy, Math.hypot(dx, dz)), 0}; } return true;
+            case 471: scope = null; return true;
+            case 477: { float v = t.pop(); if (scope != null) scope[2] = power = Math.max(0, Math.min(1, v)); return true; }
+            case 489: t.push(host.button(t.yes())); return true;
+            case 476: { gone = t.pop(); followed = stage.thing(t); stage.steer(); float[] l = stage.view(); trail = (float) Math.atan2(l[3] - l[0], l[5] - l[2]); was = null; return true; }
+            case 472: { float s = t.pop(); float[] to = t.place(); Thing o = stage.thing(t); t.push(scene.flights.lands(stage.where(o), to, s)); return true; }
+            case 505: {                            // rings of light that rise from a place
+                float[] p = t.place();
+                t.pop();
+                int n = stage.place(p);
+                Thing o = stage.things.get(n);
+                o.glow = new float[] {10, 10, 0xFFFFFF};
+                o.pieces = new java.util.ArrayList<>();
+                glows.add(o);
+                t.push(n);
+                return true;
+            }
+            case 503: { int b = (int) t.pop(), g = (int) t.pop(), r = (int) t.pop(); Thing o = stage.thing(t); if (o.glow != null) o.glow[2] = (r & 255) << 16 | (g & 255) << 8 | b & 255; return true; }
             case 458: { float s = t.pop(); up = t.yes(); turns = (int) (s * 10); running = true; return true; }
             case 459: running = false; return true;
             case 460: place = t.whole(); return true;
@@ -237,6 +257,159 @@ final class Trials {
         if (settling >= 0 && (settling -= dt) < 0) resume();
         for (Map.Entry<Integer, float[]> e : tags.entrySet()) if ((e.getValue()[4] -= dt) < 0) { float[] v = e.getValue(); v[4] = AGAIN; host.sound(e.getKey(), (int) v[3], v); }
         for (Creature c : scene.creatures) if (c.master != null && !scene.creatures.contains(c.master) && !scene.creatures.get(0).guest && scene.creatures.get(0) != c) c.master = scene.creatures.get(0); // it goes on with whatever its master has become
+    }
+
+    // ---- the zebra's ballista
+
+    /** The three kinds of flower scripts can plant, by their place in the game's AllMeshes.h; the herbs are the third. */
+    static final int[] FLOWERS = {446, 447, 80};
+    private static final int BOW = 62, PIVOT = 63, TOWER = 64;
+    private Instance tower, pivot, bow;
+    private boolean back;
+    private float drawn;
+
+    /** A tower, with a pivot and a bow on top that turn by themselves. How they stand and turn was found by openblack (Scenery/AnimatedStaticRules, GPL-3.0). */
+    Instance ballista(float x, float z) {
+        Instance t = part(TOWER, x, z), p = part(PIVOT, x, z), b = part(BOW, x, z);
+        if (t == null || p == null || b == null) return null;
+        dismantle();
+        tower = t; pivot = p; bow = b;
+        back = false;
+        drawn = 1e6f;
+        return t;
+    }
+
+    private Instance part(int mesh, float x, float z) {
+        Model m = host.model(mesh);
+        if (m == null) return null;
+        Instance i = new Instance(m, new Placement(Kind.OBJECT, "CREATE_BALLISTA", "", x, z), scene.terrain.heightAt(x, z), scene.terrain.lightAt(x, z));
+        i.scripted = i.fixed = true;
+        scene.instances.add(i);
+        return i;
+    }
+
+    private void dismantle() { if (tower != null) { scene.instances.remove(pivot); scene.instances.remove(bow); scene.instances.remove(tower); } tower = pivot = bow = null; }
+    boolean aims(Instance i) { return i != null && i == tower; }
+    /** Draws the bow back, or lets it go. */
+    void pull(boolean b) { back = b; drawn = 0; }
+
+    private void ballista(float dt) {
+        if (tower == null) return;
+        if (tower.hidden || !scene.instances.contains(tower)) { dismantle(); return; }
+        Thing t = stage.things.get(stage.number(tower));
+        double a = Math.toRadians(t.values[2]), up = Math.toRadians(t.values[3]);
+        float s = (float) Math.sin(a), c = (float) Math.cos(a), us = (float) Math.sin(up), uc = (float) Math.cos(up), k = tower.scale;
+        float[] side = {c, 0, -s}, front = {s * uc, us, c * uc}, high = {-s * us, uc, -c * us}; // it faces up its own z
+        set(pivot, side, new float[] {0, 1, 0}, new float[] {s, 0, c}, 0, 10.1220264f * k, 0);
+        set(bow, side, high, front, 0, 10.19f * k, 0);
+        drawn += dt;
+        org.openisle.format.AnimationArchive.Clip clip = scene.life == null ? null : scene.life.clip(bow, back ? "BALISTA_BALISTA_PULLBACK" : "BALISTA_BALISTA_SHOOT");
+        if (clip != null) bow.pose.hold(clip, Math.min(clip.seconds * 0.98f, drawn));
+    }
+
+    private void set(Instance i, float[] x, float[] y, float[] z, float dx, float dy, float dz) {
+        System.arraycopy(x, 0, i.m, 0, 3);
+        System.arraycopy(y, 0, i.m, 3, 3);
+        System.arraycopy(z, 0, i.m, 6, 3);
+        i.scale = tower.scale;
+        i.x = tower.x + dx; i.y = tower.y + dy; i.z = tower.z + dz;
+        i.light = tower.light;
+    }
+
+    // The scope is openblack's (Camera/CannonAim, GPL-3.0): the view stays where it is, and the mouse turns it by a thousandth for each step.
+
+    private float[] scope;                         // which way it looks, how high, and the power
+    private float open, power, heading, pitch;
+    private double quitting = -1, asked = -9;
+    private Thing followed;
+    private float gone, trail;
+    private float[] was;
+
+    boolean aiming() { return scope != null; }
+    /** Escape is for the script while it keeps asking after it. */
+    boolean leaves() { return stage.now() - asked < 0.6 && stage.led(); }
+    void quits() { quitting = stage.now() + 0.35; }
+    void unfollow() { followed = null; }
+    void aim(float dx, float dy) {
+        if (scope == null) return;
+        scope[0] = (float) Math.IEEEremainder(scope[0] + dx * 0.001f, 2 * Math.PI);
+        scope[1] = Math.max(-1.5f, Math.min(1.0472f, scope[1] - dy * 0.001f));
+    }
+    float[] scope() { return open <= 0 ? null : new float[] {open, power, heading, pitch}; }
+
+    void view(float dt) {
+        ballista(dt);
+        glow(dt);
+        if (scope != null && !stage.led()) scope = null;
+        open = scope != null ? Math.min(1, open + dt) : Math.max(0, open - dt);
+        float[] l = stage.view();
+        if (scope != null) {
+            heading = scope[0]; pitch = scope[1];
+            float c = (float) Math.cos(pitch) * 20;
+            l[3] = l[0] + (float) Math.sin(heading) * c; l[4] = l[1] + (float) Math.sin(pitch) * 20; l[5] = l[2] + (float) Math.cos(heading) * c;
+        }
+        if (followed == null) return;
+        if (!stage.led() || followed.gone || followed.body == null || followed.body.hidden) { followed = null; return; }
+        Instance b = followed.body;                // from behind, as it goes
+        if (was != null && Math.hypot(b.x - was[0], b.z - was[1]) > 0.02) trail += (float) (Math.IEEEremainder(Math.atan2(b.x - was[0], b.z - was[1]) - trail, 2 * Math.PI) * (1 - Math.exp(-dt / 0.3)));
+        was = new float[] {b.x, b.z};
+        float high = b.y + b.model.height * b.scale * 0.5f;
+        l[3] = b.x; l[4] = high; l[5] = b.z;
+        l[0] = b.x - (float) Math.sin(trail) * gone * 0.94f; l[2] = b.z - (float) Math.cos(trail) * gone * 0.94f;
+        l[1] = Math.max(high + gone * 0.34f, Math.max(scene.terrain.heightAt(l[0], l[2]), org.openisle.world.Terrain.SEA) + 1.5f);
+    }
+
+    // The rings are openblack's too (3D/GlowRings, GPL-3.0): each grows as it rises, fades in at the bottom and out in the top half.
+
+    private final java.util.List<Thing> glows = new java.util.ArrayList<>();
+    private final Map<Integer, Model> rings = new HashMap<>();
+
+    private Model ring(int colour) {
+        return rings.computeIfAbsent(colour, n -> {
+            Texture t = scene.pictures.apply("hula");
+            if (t == null) return null;
+            int[] p = t.mips[0].clone();
+            for (int i = 0; i < p.length; i++) p[i] = p[i] & 0xFF000000 | (p[i] >> 16 & 255) * (n >> 16 & 255) / 255 << 16 | (p[i] >> 8 & 255) * (n >> 8 & 255) / 255 << 8 | (p[i] & 255) * (n & 255) / 255;
+            Part q = new Part();
+            q.detail = Part.NEAR | Part.MIDDLE | Part.FAR;
+            q.texture = new Texture(t.size, p);
+            q.blend = q.light = true;
+            q.alphaCut = 4;
+            q.pos = new float[] {-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1};
+            q.normal = new float[] {0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0};
+            q.uv = new float[] {0, 0.25f, 0.25f, 0.25f, 0.25f, 0.5f, 0, 0.5f};
+            q.index = new int[] {0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0};
+            Model m = new Model();
+            m.radius = 1.5f;
+            m.height = 0.1f;
+            m.parts.add(q);
+            return m;
+        });
+    }
+
+    private void glow(float dt) {
+        glows.removeIf(g -> g.gone);
+        double now = stage.now() / 4.096;
+        for (Thing g : glows) {
+            int n = Math.max(0, Math.min(40, (int) g.glow[1]));
+            Model m = ring((int) g.glow[2]);
+            if (m == null) continue;
+            while (g.pieces.size() > n) scene.instances.remove(g.pieces.remove(g.pieces.size() - 1));
+            while (g.pieces.size() < n) {
+                Instance i = new Instance(m, new Placement(Kind.OBJECT, "CREATE_GLOW", "", g.x, g.z), g.y, 1);
+                i.scripted = i.fixed = true;
+                g.pieces.add(i);
+                scene.instances.add(i);
+            }
+            for (int k = 0; k < n; k++) {
+                Instance i = g.pieces.get(k);
+                double at = (now + (double) k / n) % 1;
+                i.model = m;
+                i.y = g.y + (float) at * 20;
+                i.scale = Math.max(0.0001f, (float) (Math.sin(at * 7 - 12.3 * now) * 0.25 + at + 1) * g.glow[0]);
+                i.fade = (float) (at < 0.25 ? at * 4 : at > 0.5 ? (1 - at) * 2 : 1);
+            }
+        }
     }
 
     // ---- the races
@@ -428,9 +601,14 @@ final class Trials {
     }
 
     private boolean racing, restrained;
+    private static final int ZEBRA = 12;
+    private boolean firing, duel;
+    private static final int RHINO = 10;
     /** Notes who has a plinth now that had none; and opens those Trials that wait for others. */
     void beaten(Machine m, java.util.List<String> learnt) {
         if (!racing && !beaten.contains(RACES) && m.get("ChallengeTotal") >= 2) { racing = true; m.start("StartTheRaces"); }
+        if (!firing && !beaten.contains(ZEBRA) && m.get("ChallengeTotal") >= 3) { firing = true; m.set("ZebraReadyToStart", 1); m.start("ZebraChallenge"); }
+        if (!duel && !beaten.contains(RHINO) && m.get("ChallengeTotal") >= 4) { duel = true; m.start("ZediFight"); }
         if (!restrained && m.get("TykeIsReady") == 1 && !m.running("TykeRestraint")) { restrained = true; m.start("TykeRestraint"); }
         for (int n = 0; n < HEADS.length; n++) if (m.get("CreatureInDojo", n) == 1 && beaten.add(n)) learnt.add(PLINTH + n);
         for (int n = 0; n < HEADS.length; n++) if (m.get("DefeatedCreature", n) == 1 && fought.add(n)) learnt.add(BOUT + n);

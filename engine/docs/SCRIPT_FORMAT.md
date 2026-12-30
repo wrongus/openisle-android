@@ -52,3 +52,5 @@ After the scripts come a count of bytes and the words of the text, then 4100 byt
 written there.
 
 The text a script passes about is an offset into the file's own block of strings. Request 148 stops scripts by name, given as a list with commas between.
+
+Creature Isle's scripts have nine more operations, 36 to 44: tangent, sine, cosine, arctangent, arcsine, arccosine, arctangent of two, square root and size without sign. Angles are in degrees, and so, oddly, are the results of the first three.

@@ -212,7 +212,8 @@ public final class ModelArchive {
             try {
                 int start = meshes.getInt(8 + id * 4);
                 m = parse(slice(meshes, start, meshes.capacity() - start));
-            } catch (RuntimeException e) { /* leave it null */ }
+                if (m.parts.isEmpty() && id < ISLE) { solid = true; m = parse(slice(meshes, start, meshes.capacity() - start)); }
+            } catch (RuntimeException e) { /* leave it null */ } finally { solid = false; }
             models.put(id, m == null || m.parts.isEmpty() ? null : m);
         }
         return models.get(id);
@@ -235,6 +236,9 @@ public final class ModelArchive {
         return bright.get(id);
     }
     private boolean glowing;
+    /** Creature Isle's own models come first, and some are made of nothing but surfaces that elsewhere are glows: a ballista's bow, a flower. */
+    private static final int ISLE = 100;
+    private boolean solid;
 
     /** One of the shared skins by its number, or null. */
     public Texture skin(int n) { return textures.get(n); }
@@ -280,7 +284,7 @@ public final class ModelArchive {
                 int groups = b.getInt(p + 32), go = b.getInt(p + 36);
                 int from = first;
                 first += nv;
-                if (type == 4 && !blending && !glowing || nt == 0) continue;
+                if (type == 4 && !blending && !glowing && !solid || nt == 0) continue;
                 Part q = new Part();
                 q.detail = flags & 0xE0000000;
                 q.skin = skin;
@@ -292,9 +296,9 @@ public final class ModelArchive {
                     for (int v = 0; v < nv * 2; v++) q.uv2[v] = b.getFloat(coords + from * 8 + v * 4);
                 }
                 q.colour = b.getInt(p + 12) & 0xFFFFFF;
-                q.blend = type == 4;
+                q.blend = type == 4 && !solid;
                 q.light = glowing && type == 4;
-                q.alphaCut = type == 9 && q.texture != null ? Math.max(1, cut) : 0;
+                q.alphaCut = solid && type == 4 && q.texture != null ? 100 : type == 9 && q.texture != null ? Math.max(1, cut) : 0;
                 q.pos = new float[nv * 3];
                 q.normal = new float[nv * 3];
                 q.uv = new float[nv * 2];

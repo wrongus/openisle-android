@@ -156,6 +156,7 @@ public final class Window implements Mouse {
     @Override public void move(float x, float y) {
         int nx = Math.round(x), ny = Math.round(y);
         if (nx == atX && ny == atY) return;
+        if (viewer.aiming()) viewer.aim(nx - atX, ny - atY);
         atX = nx;
         atY = ny;
         MouseEvent m = new MouseEvent(viewer, held != 0 ? MouseEvent.MOUSE_DRAGGED : MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), mods(), atX, atY, 0, false, MouseEvent.NOBUTTON);

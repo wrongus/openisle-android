@@ -13,6 +13,11 @@ public class Path2D implements Shape {
         public Float(int rule) { setWindingRule(rule); }
     }
 
+    public static class Double extends Path2D {
+        public Double() { }
+        public Double(int rule) { setWindingRule(rule); }
+    }
+
     /** A simple shape, whose path is made when somebody wants to see it. */
     public abstract static class Made implements Shape {
         protected abstract void make(Path2D p);
@@ -43,6 +48,14 @@ public class Path2D implements Shape {
     public final void quadTo(double a, double b, double x, double y) { add(PathIterator.SEG_QUADTO, a, b, x, y); }
     public final void curveTo(double a, double b, double c, double d, double x, double y) { add(PathIterator.SEG_CUBICTO, a, b, c, d, x, y); }
     public final void closePath() { if (n > 0 && kinds[n - 1] != PathIterator.SEG_CLOSE) add(PathIterator.SEG_CLOSE); }
+
+    /** Adds another shape, but keeps its own way of filling. */
+    public final void append(Shape s, boolean connect) {
+        if (connect) throw new UnsupportedOperationException("Shapes are only added as they are");
+        int was = rule;
+        append(s, null);
+        rule = was;
+    }
 
     public final void append(Shape s, AffineTransform t) {
         double[] c = new double[6];

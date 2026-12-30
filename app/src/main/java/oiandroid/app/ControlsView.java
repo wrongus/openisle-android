@@ -21,7 +21,7 @@ final class ControlsView extends FrameLayout {
     private final GameActivity game;
     private final LinearLayout modes, places;
     private final TextView[] mode = new TextView[3];
-    private final TextView skip, write, back, menu;
+    private final TextView skip, write, back, menu, fire;
 
     ControlsView(GameActivity game) {
         super(game);
@@ -54,6 +54,17 @@ final class ControlsView extends FrameLayout {
 
         skip = button("Skip", "Skip what is being said", () -> game.key(KeyEvent.VK_SPACE));
         addView(skip, at(Gravity.END | Gravity.BOTTOM));
+
+        fire = button("Hold to fire", "Hold for power, let go to fire", () -> { });
+        fire.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); game.fire(true); }
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) game.fire(false);
+            return true;
+        });
+        fire.setMinWidth(Look.dp(game, 130));
+        fire.setMinHeight(Look.dp(game, 72));
+        addView(fire, at(Gravity.END | Gravity.BOTTOM));
         update(0, false, false);
     }
 
@@ -100,9 +111,10 @@ final class ControlsView extends FrameLayout {
         set(modes, where == Mouse.LAND && !pad);
         set(places, where == Mouse.LAND && !pad);
         set(menu, where == Mouse.LAND && !pad);
-        set(back, (where == Mouse.TEMPLE || where == Mouse.MENU) && !pad);
+        set(back, (where == Mouse.TEMPLE || where == Mouse.MENU || where == Mouse.AIM) && !pad);
         set(write, where == Mouse.MENU && writing);
         set(skip, where == Mouse.WATCH && !pad);
+        set(fire, where == Mouse.AIM && !pad);
     }
 
     private static void set(View v, boolean on) { if ((v.getVisibility() == VISIBLE) != on) v.setVisibility(on ? VISIBLE : GONE); }

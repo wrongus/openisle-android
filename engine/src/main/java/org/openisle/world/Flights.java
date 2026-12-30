@@ -36,8 +36,44 @@ public final class Flights {
             spin = (float) Math.hypot(vx, vz) * 0.12f;
         }
 
+        boolean shot;
+
+        /** Someone a script has fired off: he flies as the game's own bodies do, by openblack's figures (IsleLandingPos, GPL-3.0), and comes to no lasting harm. */
+        private boolean soar(float dt) {
+            boolean man = body.placement.kind == Kind.VILLAGER;
+            float v = (float) Math.sqrt(vx * vx + vy * vy + vz * vz), k = v > FASTEST ? FASTEST / v : 1;
+            vx *= k; vy *= k; vz *= k;
+            body.x += vx * dt; body.y += vy * dt; body.z += vz * dt;
+            vy -= FALL * dt;
+            float h = scene.terrain.heightAt(body.x, body.z);
+            if (h < Terrain.SEA - 0.3f && body.y < Terrain.SEA) {
+                body.y = Terrain.SEA;
+                scene.ear.heard("land", body, 20);
+                if (man) scene.ear.heard("drown", body, 1);
+                body.y = Terrain.SEA - 1;
+                if (man && scene.life != null) scene.life.drown(body); else body.hidden = true;
+                return true;
+            }
+            if (Math.hypot(vx, vz) > 1) body.yaw = (float) Math.atan2(vx, -vz);
+            if (body.y > h) return false;
+            body.y = h;
+            float e = 0.5f, sx = (scene.terrain.heightAt(body.x + e, body.z) - scene.terrain.heightAt(body.x - e, body.z)) / (2 * e);
+            float sz = (scene.terrain.heightAt(body.x, body.z + e) - scene.terrain.heightAt(body.x, body.z - e)) / (2 * e);
+            float l = (float) Math.sqrt(sx * sx + 1 + sz * sz), into = (-vx * sx + vy - vz * sz) / l;
+            if (into < 0) {
+                if (into < -4) { if (man) body.health = 0.5f; scene.ear.heard("land", body, -into); }
+                float back = into < -3 ? 0.12f : 0, kept = into < -4 ? 0.35f : 0.75f; // he lands like a sack: our own feel
+                vx = (vx + (1 + back) * into * sx / l) * kept; vy = (vy - (1 + back) * into / l) * kept; vz = (vz + (1 + back) * into * sz / l) * kept;
+            }
+            rest = vx * vx + vy * vy + vz * vz < 2 ? rest + dt : 0;
+            if (rest < 0.15f && (fresh -= dt) > -60) return false;
+            if (man && scene.life != null) scene.life.landed(body, false);
+            return true;
+        }
+
         /** Returns true once it has come to rest. */
         boolean step(float dt) {
+            if (shot) return soar(dt);
             boolean alive = body.placement.kind == Kind.VILLAGER || body.placement.kind == Kind.ANIMAL;
             boolean tree = body.placement.kind == Kind.TREE;
             vy -= GRAVITY * dt;
@@ -146,6 +182,35 @@ public final class Flights {
             return true;
         }
         return false;
+    }
+
+    static final float FALL = 9.81f, FASTEST = 124;
+
+    /** A script fires someone off. */
+    public void shoot(Instance i, float vx, float vy, float vz) {
+        flights.removeIf(f -> f.body == i);
+        i.held = true;
+        Flight f = new Flight(i, vx, vy, vz);
+        f.shot = true;
+        flights.add(f);
+        if (scene.life == null || i.placement.kind != Kind.VILLAGER) return;
+        org.openisle.format.AnimationArchive.Clip c = scene.life.clip(i, "P_FLYING_MULE_DUDE");
+        if (c != null) i.pose.set(c); else scene.life.act(i, Life.Act.THROWN);
+    }
+
+    /** Where something shot from one place towards another at a speed comes down. */
+    public float[] lands(float[] from, float[] to, float speed) {
+        float x = from[0], y = from[1], z = from[2], dx = to[0] - x, dy = to[1] - y, dz = to[2] - z, l = Math.max(0.001f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+        dx *= speed / l; dy *= speed / l; dz *= speed / l;
+        for (float t = 0; t < 60; t += 0.01f) {
+            float v = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), k = v > FASTEST ? FASTEST / v : 1;
+            dx *= k; dy *= k; dz *= k;
+            x += dx * 0.01f; y += dy * 0.01f; z += dz * 0.01f;
+            dy -= FALL * 0.01f;
+            float h = t > 1 ? scene.terrain.heightAt(x, z) : -1e9f;
+            if (y < h + 1) return new float[] {x, h, z};
+        }
+        return from.clone();
     }
 
     /** Lets go of something with a speed in metres per second. */

@@ -59,7 +59,7 @@ import org.openisle.world.Terrain;
 
 /** The window: input, camera movement and the frame loop. */
 final class Viewer extends JPanel {
-    static final String VERSION = "0.31.0";
+    static final String VERSION = "0.33.0";
     private final Library library;
     private Opening opening;                       // the splash or a loading screen, while there is one
     private final org.openisle.start.Menu menu;    // Ultimate's own
@@ -172,6 +172,8 @@ final class Viewer extends JPanel {
         MouseAdapter m = new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
+                if (e.getButton() == MouseEvent.BUTTON1) pressed[0] = true; else if (e.getButton() == MouseEvent.BUTTON3) pressed[1] = true;
+                if (aiming()) return;
                 mx = downX = e.getX(); my = downY = e.getY();
                 dragged = false;
                 if (opening != null) return;
@@ -182,12 +184,14 @@ final class Viewer extends JPanel {
                 down(b == Keys.MOVE.button() ? 1 : b == Keys.ACTION.button() ? 3 : b == Keys.ROUND.button() ? 2 : 0, e.getClickCount(), other);
             }
             @Override public void mouseReleased(MouseEvent e) {
+                if (e.getButton() == MouseEvent.BUTTON1) pressed[0] = false; else if (e.getButton() == MouseEvent.BUTTON3) pressed[1] = false;
                 if (panel() != null) panel().release();
                 int b = button(e);
                 up(b == Keys.MOVE.button() ? 1 : b == Keys.ACTION.button() ? 3 : b == Keys.ROUND.button() ? 2 : 0);
             }
             @Override public void mouseMoved(MouseEvent e) {
                 int dx = e.getX() - mx, dy = e.getY() - my;
+                if (window == null && aiming()) stage.aim(dx, dy);
                 mx = e.getX(); my = e.getY();
                 point();
                 if (!shut() && !inside && !leading() && passes <= 0 && terrain != null) {
@@ -197,6 +201,7 @@ final class Viewer extends JPanel {
                 sketch();
             }
             @Override public void mouseDragged(MouseEvent e) {
+                if (aiming()) { if (window == null) stage.aim(e.getX() - mx, e.getY() - my); mx = e.getX(); my = e.getY(); return; }
                 if (shut()) { mx = e.getX(); my = e.getY(); point(); return; }
                 if (Math.hypot(e.getX() - downX, e.getY() - downY) > 6) dragged = true;
                 if (inside) {
@@ -247,6 +252,7 @@ final class Viewer extends JPanel {
                 if (skins != null || welcome != null) { panel().key(k, e.getKeyChar()); return; }
                 Keys act = Keys.of(code);
                 if (k == KeyEvent.VK_ADD || k == KeyEvent.VK_PLUS || act == null && k == KeyEvent.VK_EQUALS) { toggle(); return; }
+                if (k == KeyEvent.VK_ESCAPE && stage != null && stage.leaves()) { stage.quits(); return; }
                 if (k == KeyEvent.VK_ESCAPE && asked) { asked = false; return; }
                 if (shut()) return;
                 if (k == KeyEvent.VK_ESCAPE && telling && leading() && stage.busy()) { stage.hurry(); stage.lead(cam); return; }
@@ -833,6 +839,11 @@ final class Viewer extends JPanel {
 
     private static final int LOST_BROTHER = 19;    // the number its script gives the challenge
 
+    private final boolean[] pressed = new boolean[2]; // the left mouse button, and the right
+    private final Scope scope = new Scope();
+    /** Whether the player is looking through a scope, and the mouse turns the view. */
+    boolean aiming() { return stage != null && !inside && stage.aiming(); }
+    void aim(float dx, float dy) { stage.aim(dx, dy); }
     private boolean leading() { return stage != null && !inside && (stage.menu() || stage.leading()); }
 
     /** Sets the map's quests going; on a first visit, the player picks a creature before anything else. */
@@ -1061,6 +1072,8 @@ final class Viewer extends JPanel {
             filmAt = 0;
             if (film == null) endFilm(); else still = new BufferedImage(film.width, film.height, BufferedImage.TYPE_INT_RGB);
         }
+        @Override public boolean button(boolean left) { return left ? pressed[0] : pressed[1]; }
+        @Override public void carried(int[] n, float[] far) { ears.carried(n, far); }
         @Override public void music(int number) { if (number == 0) ears.quiet(); else ears.music(number); }
         @Override public void sound(int number, int bank, float[] at) { ears.effect(number, bank, at); }
     }
@@ -1639,6 +1652,10 @@ final class Viewer extends JPanel {
         lessonFor -= dt;
         Creature c = scene.creatures.isEmpty() ? null : scene.creatures.get(0);
         String n = c == null || lessonFor > 0 || !workings && library.setting("creaturehelp", 0) <= 0 ? null : c.deeds.news();
+        if (n == null) for (Creature y : scene.creatures) if (y.master != null) { // what a young one has learnt has words of its own
+            String m = y.deeds.news();
+            if (m != null && m.startsWith("CREATURE_LESSON_LEARN_") && c != null && lessonFor <= 0 && (workings || library.setting("creaturehelp", 0) > 0)) n = m.replace("CREATURE_", "TYKE_");
+        }
         if (n == null) return;
         if (n.startsWith("CREATURE_WONT") && stage != null && stage.remark(n)) return;
         lesson = words.get(n);
@@ -1798,7 +1815,7 @@ final class Viewer extends JPanel {
             }
             if (!status.equals(said)) { said = status; saidAt = now(); } else if (!said.isEmpty() && now() - saidAt > 9) status = "";
             if (scene.villages != null) scene.villages.still = stage != null && (stage.telling() || stage.menu());
-            if (moving && !stopped) for (int i = 0; i < pace; i++) scene.step(dt);
+            if (moving && !stopped) for (int i = 0; i < pace; i++) scene.step(stage == null ? dt : dt * stage.speed());
             if (moving && !stopped && stage != null) play(Math.min(0.5f, dt * (stage.leading() ? 1 : pace)));
             follow();
             if (!stopped) ripen(dt);
@@ -1806,6 +1823,7 @@ final class Viewer extends JPanel {
             if (fly != null) flying(dt);
             if (passes > 0) passing(dt);
             cam.update();
+            ears.scenes = leading();
             ears.step(dt, cam, false, scene.morals.mood(), true);
             spirits(dt);
             marker = grab != null ? grab : turning ? null : pick();
@@ -1897,6 +1915,7 @@ final class Viewer extends JPanel {
         }
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         if (inside) { indoors(g); veil(g); if (telling && stage != null) drama(g); return; }
+        if (stage != null && stage.scope() != null) scope.draw(g, getWidth(), getHeight(), stage.scope(), library.texture("cannon"));
         if (stage != null) {
             drama(g);
             if (stage.menu()) { veil(g); return; }
@@ -1988,7 +2007,7 @@ final class Viewer extends JPanel {
             float left = Math.max(0, f.needed(v) - f.mine(v)) * org.openisle.world.Influence.SHOWN;
             if (p != null) print(g, v.yours() ? words.get("TOOLTIP_111").replaceAll("%[0-9.]*f", "" + Math.round(f.mine(v) * org.openisle.world.Influence.SHOWN)) : words.get("TOOLTIP_110").replaceAll("%[0-9.]*f", "" + Math.max(1, Math.round(left))), p[0], p[1], 26, 0xFFFFFF, 1);
         }
-        if (hand != null && f.spent() && scene.hand != null && (stage == null || stage.fighting() == null)) {
+        if (hand != null && f.spent() && scene.hand != null && !leading() && (stage == null || stage.fighting() == null)) {
             float[] p = onScreen(scene.hand.x, scene.hand.y, scene.hand.z);
             int r = getHeight() / 34;
             Object smooth = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);

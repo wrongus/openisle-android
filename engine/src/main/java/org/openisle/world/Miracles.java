@@ -641,6 +641,9 @@ public final class Miracles {
 
     // ---- what they do
 
+    /** One creature works a miracle on another. */
+    public void charm(Creature c, Spell s, Creature by) { scene.morals.by(by, () -> { awe(s, c.body.x, c.body.z, 1); bless(c, s); }); }
+
     private boolean bless(Creature c, Spell s) {
         boolean ok = c.enchant(s.base.substring(15), s.lasts);
         for (int i = 0; i < 60; i++) { double a = Math.random() * 6.28; float r = c.height() * 0.35f; scene.sparks.add(Sparks.Kind.STAR, c.body.x + (float) Math.cos(a) * r, c.body.y + Sparks.any() * c.height(), c.body.z + (float) Math.sin(a) * r, 0.4f, 1.5f, s.evil ? 0xC05CFF : 0xFFE27A, 1).moving(0, 1.5f, 0).bright(); }

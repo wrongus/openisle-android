@@ -38,8 +38,10 @@ public final class Pad {
         if (px != 0 || py != 0) {
             place();
             float speed = mouse.high() * 1.1f * dt;
-            x = Math.max(0, Math.min(mouse.wide() - 1, x + px * speed));
-            y = Math.max(0, Math.min(mouse.high() - 1, y + py * speed));
+            x += px * speed;
+            y += py * speed;
+            if (mouse.where() == Mouse.AIM) placed = false; // nothing to run into; back to the middle afterwards
+            else { x = Math.max(0, Math.min(mouse.wide() - 1, x)); y = Math.max(0, Math.min(mouse.high() - 1, y)); }
             mouse.move(x, y);
         }
         float zoom = bent(in) - bent(out);

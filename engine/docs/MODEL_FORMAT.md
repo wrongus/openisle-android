@@ -78,3 +78,5 @@ Offsets are from the start of each record's name, as above; what they mean is ou
 ## How the hand holds things
 
 In an object record of `info.dat`, the float at +224 is how far up the object the hand grips it, as a share of its height (trees 0.25, people 0.75, food and wood 0.5). The float at +228 is the radius of the grip in metres (0.6 for food and wood). For food and wood, +264 is the amount at which the bundle has its full size (1600), and +284 to +296 are the grab rates and the most one handful can hold (20000). The meaning of these fields was worked out from their values.
+
+A few of Creature Isle's own models (numbers below 100), such as the ballista's bow and the sunflower, are made only of surfaces of type 4, which elsewhere are glows. They are solid.

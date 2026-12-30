@@ -179,7 +179,7 @@ public final class Sounds {
             Tune old = tune;
             tune = null;
             if (old != null) old.leave();
-            SoundBank b = name.isEmpty() ? null : bank("Music/" + name);
+            SoundBank b = name.isEmpty() ? null : tunes(name);
             try {
                 if (b != null) tune = mixer.tune(name, b.tune(), loops, 0);
             } catch (IOException | OutOfMemoryError e) { /* silence */ }
@@ -193,6 +193,11 @@ public final class Sounds {
     public void step() {
         Tune t = tune;
         Voice v = speaking;
-        if (t != null) t.volume(music * (v != null && !v.done ? 0.2f : 0.55f));
+        if (t != null) t.volume(music * 0.87f * loud * (v == null || v.done ? 1 : asked ? 0.6f : 0.36f));
     }
+
+    private float loud = 0.63f;
+    private boolean asked;                         // by a script, so that it is part of the scene
+    void loud(float v, boolean asked) { loud = v; this.asked = asked; }
+    SoundBank tunes(String name) { return bank(name.startsWith("Dialogue/") ? name : "Music/" + name); }
 }

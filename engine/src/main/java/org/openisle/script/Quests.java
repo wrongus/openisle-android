@@ -30,7 +30,7 @@ final class Quests {
     static final String[] FIRST = {"SingingStoneCircle", "ThrowingStones", "TheLostFlock"};
     static final String[] LATER = {"TheMissionaries", "MagicMushroom", "HermitMain", "CreatureSavingPeople", "PiedPiper", "CreatureGuardian", "LeaveThroughVortexL1"};
     private static final Set<String> SOURCES = new HashSet<>(java.util.Arrays.asList("SingingStoneCircle.txt", "ThrowingStones.txt", "TheLostFlock.txt", "TheHermit.txt", "PiedPiper.txt",
-            "TheMissionaries.txt", "CreatureSavingPeople.txt", "MagicMushroom.txt", "CreatureDevelopment.txt", "CreatureGuide.txt", "CreatureHelp.txt", "CreatureGuardian.txt", "LeaveThroughVortexl1.txt", "Reward.txt", "ChallengeNotify.txt", "DidYouKnow.txt", "CreatureBreeder.txt", "SwapCreatures.txt", "GreetingsFromTheBrotherHood.txt", "Bowling.txt", "Dojo.txt", "DojoReminder.txt", "CreatureHerder.txt", "TheRaces.txt", "TykesNest.txt", "TykesComingOfAge.txt", "BabySitter.txt", "CustomTykeManager.txt"));
+            "TheMissionaries.txt", "CreatureSavingPeople.txt", "MagicMushroom.txt", "CreatureDevelopment.txt", "CreatureGuide.txt", "CreatureHelp.txt", "CreatureGuardian.txt", "LeaveThroughVortexl1.txt", "Reward.txt", "ChallengeNotify.txt", "DidYouKnow.txt", "CreatureBreeder.txt", "SwapCreatures.txt", "GreetingsFromTheBrotherHood.txt", "Bowling.txt", "Dojo.txt", "DojoReminder.txt", "CreatureHerder.txt", "TheRaces.txt", "TykesNest.txt", "TykesComingOfAge.txt", "BabySitter.txt", "CustomTykeManager.txt", "ZebraChallenge.txt", "ZediFight.txt"));
     /** What the creature is taught, in the land's own order. */
     static final String[] LESSONS = {"CreatureDevSeeHome", "CreatureDevLearnToEat", "CreatureDevPunishment", "CreatureDevLeashIntro", "CreatureDevLeashAttachToHouse",
             "MeetTheGuide", "GuideAsksToMeetYourCreature", "GuideImpressTownLesson", "GuideImpressTownNextLesson", "CreatureDevGuideTeachesFight", "TheStorm"};
@@ -123,6 +123,8 @@ final class Quests {
             case 23: { scene.vortex = new Vortex(scene, x, z).dressed(scene.pictures); scene.vortex.still = stage.machineRunning("CreatureIsleIntro"); int n = stage.place(p); gate = stage.things.get(n); return n; }
             case 22: i = make(Kind.TREE, "CREATE_NEW_TREE", "", type, x, z, scale, yaw); if (i != null) i.scripted = true; break;
             case 32: return puzzle(x, z);
+            case 41: if (type != 16) return 0; i = trials.ballista(x, z); break;
+            case 48: if (type < 0 || type >= Trials.FLOWERS.length) return 0; i = shape(Trials.FLOWERS[type], "CREATE_FLOWERS", x, z); if (i != null) i.fixed = true; break;
             case 35: i = make(Kind.OBJECT, "CREATE_FIELD", "", 0, x, z, scale, yaw); if (i != null) i.scripted = i.fixed = true; break;
             case 36:
                 i = make(Kind.BUILDING, "CREATE_SPELL_DISPENSER", ObjectInfo.abode(type), 0, x, z, scale, yaw);
@@ -664,6 +666,11 @@ final class Quests {
                     scene.solids.launch(o.body, dx / l * speed, dy / l * speed, dz / l * speed);
                     return true;
                 }
+                if (o.body != null && scene.vortex == null && (o.body.placement.kind == Kind.VILLAGER || o.body.placement.command.equals("CREATE_MOBILE_STATIC"))) {
+                    float dx = to[0] - o.body.x, dy = to[1] - o.body.y, dz = to[2] - o.body.z, l = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+                    scene.flights.shoot(o.body, dx / l * speed, dy / l * speed, dz / l * speed);
+                    return true;
+                }
                 if (o.body == null || scene.vortex == null) return true;
                 stage.actor(o);
                 o.puppet.act(scene.life.clip(o.body, "P_THROWN_VORTEX"), 1);
@@ -713,7 +720,24 @@ final class Quests {
             }
             case 335: { Creature c = mine(stage.thing(t)); t.push(c != null && c.handled()); return true; }
             case 383: { Creature c = mine(stage.thing(t)); boolean on = t.yes(); if (c != null && c.bout != null) c.bout.free(c, on); return true; }
-            case 385: { t.pop(); int move = t.whole(); Creature c = mine(stage.thing(t)); if (c != null && c.bout != null) { if (move > 2) { c.bout.strike(c, 0.75f, 1); c.bout.strike(c, 0.5f, 1); } else c.bout.strike(c, 0.5f, 1); } return true; }
+            case 385: {                            // on the isle a move takes the place of those that waited, and is told how hard
+                float share = stage.onIsle() ? t.pop() : 0;
+                if (!stage.onIsle()) t.pop();
+                int move = t.whole();
+                Creature c = mine(stage.thing(t));
+                if (c == null || c.bout == null) return true;
+                if (stage.onIsle()) c.bout.order(c, move, share);
+                else if (move > 2) { c.bout.strike(c, 0.75f, 1); c.bout.strike(c, 0.5f, 1); } else c.bout.strike(c, 0.5f, 1);
+                return true;
+            }
+            case 386: { int spell = t.whole(); Creature c = mine(stage.thing(t)); if (c != null && c.bout != null) c.bout.cast(c, spell); return true; }
+            case 387: { int clip = t.whole(); Creature c = mine(stage.thing(t)); if (c != null && c.bout != null) c.bout.show(c, clip); return true; }
+            case 412: t.pop(); return true;        // whether the player may turn away from the ring: they always may
+            case 497: { Creature c = mine(stage.thing(t)); if (c != null && c.bout != null) c.bout.clear(c); return true; }
+            case 521: { boolean on = t.yes(); if (fight != null) fight.locked = on; return true; }
+            case 527: { boolean on = t.yes(); if (fight != null) fight.told = on; return true; }
+            case 213: { Instance i = stage.thing(t).body; Placement p = i == null ? null : i.placement; t.push(p == null ? 0 : p.command.startsWith("CREATE_SPELL") ? 30 : 0); return true; } // what sort of thing it is, by the scripts' own numbers
+            case 167: t.pop(); stage.thing(t); return true; // how hot it is: being on fire says enough
             case 388: { Creature c = mine(stage.thing(t)); t.push(c == null || c.bout == null ? 0 : c.bout.doing(c)); return true; }
             case 389: { Creature c = mine(stage.thing(t)); t.push(c == null || c.bout == null ? 0 : c.bout.waiting(c)); return true; }
             case 127: { Thing o = stage.thing(t); Village store = store(o); if (store != null) { boolean food = t.whole() == 0; t.push(food ? store.food : store.wood); return true; } t.pop(); t.push(o.body == null || scene.villages == null ? 0 : Math.abs(scene.villages.amount(o.body))); return true; }

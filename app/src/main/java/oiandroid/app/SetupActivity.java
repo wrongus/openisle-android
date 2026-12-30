@@ -30,7 +30,7 @@ public final class SetupActivity extends Activity {
         {"Drag", "Pull the land along"}, {"Tap", "Use, pick up, put down, open a scroll or a door"}, {"Tap twice", "Go there"},
         {"Hold, then drag", "Use the hand: stroke, slap, pour, throw with a flick"}, {"Pinch", "Nearer or further"}, {"Two fingers, drag or twist", "Look round and turn"},
         {"Act", "One finger always uses the hand. Tap a thing twice with the leash to tie your creature to it"},
-        {"Draw", "One finger draws: a spiral, then the miracle's shape"}, {"Back", "The game's menu, or a step back"}, {"Skip", "Go on in a scene or a film"}};
+        {"Draw", "One finger draws: a spiral, then the miracle's shape"}, {"Hold to fire", "At the ballista: drag to aim, hold for power, let go to fire"}, {"Back", "The game's menu, or a step back"}, {"Skip", "Go on in a scene or a film"}};
     private static final String[][] PAD = {
         {"Left stick", "Move the land"}, {"Right stick", "Move the hand"}, {"A", "Use the hand"}, {"X", "Pull the land"}, {"LT, RT", "Further, nearer"}, {"LB, RB", "Turn"},
         {"D-pad", "Look up and down, leash, into the temple"}, {"Y", "Your creature"}, {"B, Start", "Menu, back"}, {"Select", "Skip"}};
