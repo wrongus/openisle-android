@@ -35,4 +35,4 @@ echo "=== errors"; adb shell cat /data/data/$P/files/openisle/errors.txt > error
 adb shell cat /data/data/$P/files/openisle/report.txt > report.txt
 echo "=== report"; head -60 report.txt | cut -c1-200; adb shell cat /data/data/$P/files/openisle/last.txt
 echo "=== crashes"; adb logcat -d -b crash | head -60
-[ -z "$STOPPED" ] && [ ! -s rejected.txt ] && [ ! -s errors.txt ] && grep -q FINISHED check.log && ! grep -q FAILED check.log && grep -q 'CRASH NATIVE' report.txt
+[ -z "$STOPPED" ] && [ ! -s rejected.txt ] && [ ! -s errors.txt ] && grep -q FINISHED check.log && ! grep -q FAILED check.log && grep -q 'reason=5' report.txt
